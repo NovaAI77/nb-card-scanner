@@ -1266,7 +1266,7 @@ async function loadInventory(){
   try {
     inv = (await fetchSheet()).filter(r => r.Bin && (r.Player || r["Card #"] || r.Notes) && r.Qty !== "0");
     $("sStatus").textContent = "";
-  } catch { $("sStatus").textContent = "Couldn't load inventory."; }
+  } catch (e){ $("sStatus").textContent = /unknown action/i.test(e.message) ? "Your sheet's script is an older version, so it can't list your cards. Paste in the newest script and redeploy (New version)." : "Couldn't load your cards: " + e.message; }
   renderRes();
 }
 async function loadToday(){
@@ -1813,8 +1813,9 @@ $("sSave").onclick = async () => {
     const j = await (await fetch(url + (url.includes("?") ? "&" : "?") + "password=" + encodeURIComponent(pw))).json();
     if (!j.ok) throw new Error(/password/i.test(j.error || "") ? "Wrong password. Use the APP_PASSWORD from Script Properties." : (j.error || "failed"));
     store.set("url", url); store.set("pw", pw); store.set("ebayReady", j.ebay ? "1" : ""); applyEbay();
-    const warn = [!j.ai && "No ANTHROPIC_API_KEY in Script Properties yet, so the AI can't read cards.", j.hasBin === false && "Row 1 of your first tab needs headers (run setup, or 📷 Scanner → Set up a blank inventory sheet)."].filter(Boolean);
-    m.innerHTML = `<div class="okbox"><span>✓</span><span><b>Connected to "${esc(j.sheet || "your sheet")}"</b><br>${j.cards ?? 0} card${j.cards === 1 ? "" : "s"} · ${j.bins ?? 0} bin${j.bins === 1 ? "" : "s"} · AI key ${j.ai ? "found" : "missing"}${j.ebay ? " · eBay ready" : ""}</span></div>` + (warn.length ? `<div class="errbox" style="margin-top:8px">${warn.map(esc).join("<br>")}</div>` : "");
+    const old = j.cards === undefined;   // a script from before this app: it can add cards but can't list them
+    const warn = [old && "Your sheet's script is an older version, so this app can't list your cards yet. Paste in the newest script and redeploy: Deploy → Manage deployments → ✏️ → New version.", !j.ai && "No ANTHROPIC_API_KEY in Script Properties yet, so the AI can't read cards.", j.hasBin === false && "Row 1 of your first tab needs headers (run setup, or 📷 Scanner → Set up a blank inventory sheet)."].filter(Boolean);
+    m.innerHTML = `<div class="okbox"><span>✓</span><span><b>Connected to "${esc(j.sheet || "your sheet")}"</b><br>${old ? "" : `${j.cards ?? 0} card${j.cards === 1 ? "" : "s"} · ${j.bins ?? 0} bin${j.bins === 1 ? "" : "s"} · `}AI key ${j.ai ? "found" : "missing"}${j.ebay ? " · eBay ready" : ""}</span></div>` + (warn.length ? `<div class="errbox" style="margin-top:8px">${warn.map(esc).join("<br>")}</div>` : "");
     $("sCancel").classList.remove("hide"); $("sCancel").textContent = "Start scanning";
     loadBins();
   } catch (e){
