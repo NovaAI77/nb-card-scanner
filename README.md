@@ -16,6 +16,7 @@ A free card scanning app from [No Breakers](https://no-breakers.com). Snap a car
 - `help.html`: full instructions: setup, scanning, settings, the optional eBay lookup, troubleshooting (scanner.no-breakers.com/help.html).
 - `scanner-script.gs`: the sheet script that the app's setup screen has you paste into Extensions → Apps Script.
 - `logo-wordmark.png`, `logo-badge.png`: No Breakers logos.
+- `manifest.webmanifest`, `sw.js`, `icon-*.png`: make it installable as an app (Android, iPhone, computer).
 
 ## License
 

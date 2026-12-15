@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- No Breakers Free Card Scanner v1.3 (December 2026). © 2026 No Breakers (no-breakers.com). Free to use; please don't resell or rebrand it. -->
+<!-- No Breakers Free Card Scanner v1.4 (December 2026). © 2026 No Breakers (no-breakers.com). Free to use; please don't resell or rebrand it. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -11,8 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NB Scanner">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="logo-badge.png">
-<link rel="icon" href="logo-badge.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <script>
@@ -375,6 +376,7 @@ input.filled{border-color:var(--blue)}
     <div style="flex:1"></div>
     <button class="btn pri" type="button" data-go="pSetup" style="width:100%;min-height:52px;font-size:17px">Set up my sheet</button>
     <button class="ghost" type="button" data-go="pConnect">I already have one: connect</button>
+    <button class="ghost inst hide" type="button" data-install>📲 Install the app on this device</button>
     <p class="fine">Free to use. You pay Anthropic only for your own AI reads, a small charge per card.<br>© 2026 <a href="https://no-breakers.com" target="_blank" rel="noopener">No Breakers</a> · hockey singles, no breaks.</p>
   </div>
 </section>
@@ -413,6 +415,8 @@ input.filled{border-color:var(--blue)}
     <div class="row"><button class="btn" type="button" id="sCancel">Close</button><button class="btn pri" type="button" id="sSave">Test &amp; connect</button></div>
     <button class="ghost" type="button" data-go="pSetup" style="color:var(--mute);border-color:var(--line)">How do I set up my sheet?</button>
     <a class="ghost" href="help.html" target="_blank" rel="noopener" style="color:var(--mute);border-color:var(--line);text-decoration:none">Full instructions ↗</a>
+    <button class="ghost inst hide" type="button" data-install style="color:var(--ink);border-color:var(--line)">📲 Install the app on this device</button>
+    <p class="iosinst hide" style="margin:0;font-size:13px;color:var(--mute);text-align:center">To install on iPhone or iPad: tap Share, then <b>Add to Home Screen</b>.</p>
     <div class="resetbox"><button class="ghost danger" type="button" id="resetBtn">Reset this app</button><small id="resetNote">Forgets your sheet link, password and settings on this device. Your sheet and cards aren't touched.</small></div>
     <p class="copyr">No Breakers Free Card Scanner · © 2026 No Breakers · free to use, please don't resell or rebrand it</p>
   </div>
@@ -1843,6 +1847,13 @@ $("sSave").onclick = async () => {
     m.innerHTML = `<div class="errbox"><b>Couldn't connect.</b> ${esc(e.message === "Failed to fetch" ? "Check the URL, and that the deployment's access is set to Anyone." : e.message)}<br>Changed the script? Deploy → Manage deployments → ✏️ → New version.</div>`;
   }
 };
+/* ---------------- install as an app (Android/desktop Chrome: real prompt; iPhone: Add to Home Screen tip) ---------------- */
+let installEvt = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; document.querySelectorAll("[data-install]").forEach(b => b.classList.remove("hide")); });
+window.addEventListener("appinstalled", () => { installEvt = null; document.querySelectorAll("[data-install]").forEach(b => b.classList.add("hide")); toast("Installed. Open it from your home screen."); });
+document.addEventListener("click", async e => { if (!e.target.closest("[data-install]") || !installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; });
+if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) document.querySelectorAll(".iosinst").forEach(p => p.classList.remove("hide"));
 /* ---------------- desktop / mobile view ---------------- */
 const wantDesk = () => { const v = store.get("view"); return v ? v === "desktop" : matchMedia("(min-width: 900px)").matches; };
 function applyView(){ const d = wantDesk(); document.body.classList.toggle("desk", d); $("viewBtn").textContent = d ? "📱 Mobile view" : "🖥"; $("viewBtn").setAttribute("aria-label", d ? "Switch to the mobile view" : "Switch to the desktop view"); }
@@ -1860,6 +1871,6 @@ if (!store.get("url")) openSettings();
 updateSoldLink();
 }
 </script>
-
+<script>if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>
