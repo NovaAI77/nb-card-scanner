@@ -10,6 +10,10 @@
  * 1. Project Settings (gear, left side) > Script Properties > Add:
  *      APP_PASSWORD        a password you pick (you type it into the app once)
  *      ANTHROPIC_API_KEY   your key from console.anthropic.com (starts with sk-ant-)
+ *    Or, to use Google Gemini instead (UNTESTED, card reading only):
+ *      AI_PROVIDER         gemini
+ *      GEMINI_API_KEY      your key from aistudio.google.com (Get API key)
+ *      GEMINI_MODEL        optional: which Gemini model (default gemini-3.6-flash)
  *      EBAY_CLIENT_ID      optional: eBay App ID, for eBay price lookups
  *      EBAY_CLIENT_SECRET  optional: eBay Cert ID (the secret), same app
  *    Your keys stay here. They never go in the app, this code, or anywhere else.
@@ -47,6 +51,7 @@ function doPost(e) {
     if (data.action === 'ping') return reply(ping());
     if (data.action === 'list') return reply(listCards());
     if (data.action === 'identify') return reply(identify(data.images || []));
+    if (aiProvider() === 'gemini' && (data.action === 'cutcards' || data.action === 'gradeCheck')) return reply({ ok: false, error: 'This feature only works with Anthropic (Claude) for now. Gemini can read single cards.' });
     if (data.action === 'cutcards') return reply(cutCards(data));
     if (data.action === 'sold') return reply(sold(data.card || {}, data.qty, data.price));
     if (data.action === 'today') return reply({ ok: true, today: todayTotals() });
@@ -74,7 +79,7 @@ function ping() {
   const rows = last > 1 ? inv.sheet.getRange(2, 1, last - 1, inv.width).getDisplayValues().filter(r => r.some(v => String(v).trim())) : [];
   return { ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName(), cards: rows.length,
     bins: bi < 0 ? 0 : new Set(rows.map(r => String(r[bi]).trim()).filter(Boolean)).size, hasBin: bi >= 0,
-    ai: !!PROPS.getProperty('ANTHROPIC_API_KEY'), ebay: !!PROPS.getProperty('EBAY_CLIENT_ID') };
+    ai: !!PROPS.getProperty(aiProvider() === 'gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY'), provider: aiProvider(), ebay: !!PROPS.getProperty('EBAY_CLIENT_ID') };
 }
 
 // Run once from the editor to grant permissions and create the photo folder + sales sheet.
@@ -205,6 +210,7 @@ function tidySheet() {
    that has a player but no team, 40 cards per request, using player + year + set (no photos needed).
    It stops after about 5 minutes; just click Run again and it carries on where it left off. */
 function fillTeams() {
+  if (aiProvider() === 'gemini') throw new Error('Fill in missing teams only works with Anthropic (Claude) for now.');
   const key = PROPS.getProperty('ANTHROPIC_API_KEY');
   if (!key) throw new Error('Add ANTHROPIC_API_KEY in Project Settings → Script Properties first');
   const start = Date.now();
@@ -651,6 +657,7 @@ function cutCards(d) {
 }
 
 function identify(images) {
+  if (aiProvider() === 'gemini') return identifyGemini(images);
   const key = PROPS.getProperty('ANTHROPIC_API_KEY');
   if (!key) return { ok: false, error: 'Add ANTHROPIC_API_KEY in Project Settings > Script Properties' };
   if (!images.length) return { ok: false, error: 'No photo' };
@@ -758,6 +765,45 @@ function listCards() {
   const inv = inventory(), last = inv.sheet.getLastRow();
   const rows = last > 1 ? inv.sheet.getRange(2, 1, last - 1, inv.width).getDisplayValues() : [];
   return { ok: true, head: inv.head, rows: rows.filter(r => r.some(v => String(v).trim())) };
+}
+
+/* ---------------- Google Gemini (UNTESTED) ----------------
+   Script Properties: AI_PROVIDER = gemini, GEMINI_API_KEY = your key (aistudio.google.com), GEMINI_MODEL optional.
+   Only card reading (identify) uses Gemini. Flatbed cutting, grade check and Fill in missing teams need Anthropic. */
+function aiProvider() { return String(PROPS.getProperty('AI_PROVIDER') || 'anthropic').trim().toLowerCase(); }
+const GEMINI_MODEL_DEFAULT = 'gemini-3.6-flash';
+function identifyGemini(images) {
+  const key = PROPS.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'Add GEMINI_API_KEY in Project Settings > Script Properties (AI_PROVIDER is gemini)' };
+  if (!images.length) return { ok: false, error: 'No photo' };
+  const parts = images.slice(0, 2).map(img => ({ inline_data: { mime_type: 'image/jpeg', data: String(img).replace(/^data:image\/\w+;base64,/, '') } }));
+  parts.push({ text:
+    'These photos show one trading card (front and/or back, or a graded slab). Identify it and answer with JSON only. ' +
+    'year = the card\'s release/season year as printed on the card or slab label (copyright year on the back), not a stat year. ' +
+    'set = brand and product, e.g. "Topps Chrome Update", "Panini Prizm", "Bowman Chrome Prospects". ' +
+    'card_number = exactly as printed, e.g. "US285", "BCP-12", "257". ' +
+    'team = the team the player is shown with on this card, full name, e.g. "Montreal Canadiens" (empty for multi-team or non-sport cards). ' +
+    'notes = short extras only if visible: RC, parallel/refractor color, serial number like /99, autograph, relic, or grade like "PSA 9". ' +
+    'Leave a field empty rather than guessing. confidence = high only if player, set and card number are all clearly readable; otherwise medium or low.' });
+  const str = { type: 'STRING' };
+  const model = String(PROPS.getProperty('GEMINI_MODEL') || GEMINI_MODEL_DEFAULT).trim();
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: parts }],
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
+        properties: { year: str, set: str, player: str, team: str, card_number: str, notes: str, confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] } },
+        required: ['year', 'set', 'player', 'team', 'card_number', 'notes', 'confidence'] } }
+    })
+  });
+  let body = {}; try { body = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  if (res.getResponseCode() !== 200) return { ok: false, error: 'Gemini API: ' + (body.error && body.error.message || ('HTTP ' + res.getResponseCode())) };
+  const cand = (body.candidates || [])[0], text = cand && cand.content ? (cand.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') : '';
+  let c; try { c = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (e) { return { ok: false, error: 'No answer from Gemini' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') }; }
+  return { ok: true, card: {
+    'Year': c.year || '', 'Set': c.set || '', 'Player': c.player || '', 'Team': c.team || '',
+    'Card #': c.card_number || '', 'Notes': c.notes || ''
+  }, confidence: c.confidence || '' };
 }
 
 function reply(obj) {
