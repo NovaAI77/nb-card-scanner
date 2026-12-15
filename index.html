@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- No Breakers Free Card Scanner v1.0 (December 2026). © 2026 No Breakers (no-breakers.com). Free to use; please don't resell or rebrand it. -->
+<!-- No Breakers Free Card Scanner v1.1 (December 2026). © 2026 No Breakers (no-breakers.com). Free to use; please don't resell or rebrand it. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -199,17 +199,39 @@ input.filled{border-color:var(--blue)}
 .onb .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}.onb .sw small{display:block;color:var(--mute);font-weight:400}
 .copyr{font-size:11px;color:var(--mute);text-align:center;margin:18px 0 0}
 .nograde .gradeRow,.nograde #gaBox{display:none!important}
+.hbtns{display:flex;gap:6px;flex:none}.hbtns button{white-space:nowrap;font-size:14px!important;padding:0 10px!important}
+@media (max-width:420px){.top .nbrand img{width:165px}.top .r{gap:8px}}
+.danger{color:var(--red)!important;border-color:color-mix(in srgb,var(--red) 45%,transparent)!important}
+.resetbox{display:flex;flex-direction:column;gap:4px;margin-top:6px}.resetbox small{color:var(--mute);font-size:12px;text-align:center}
+/* ---------- desktop view (wide screens, or picked with the Desktop view button) ---------- */
+.desk .top{padding-left:max(24px,calc(50% - 576px));padding-right:max(24px,calc(50% - 576px))}
+.desk .tabs{max-width:560px}
+.desk main{max-width:1200px;padding:24px}
+.desk #addView{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start}
+.desk #addView.hide{display:none!important}
+.desk .aL{position:sticky;top:16px}
+.desk .aR form{margin-top:0}
+.desk .save{padding-left:max(24px,calc(50% - 576px));padding-right:max(24px,calc(50% - 576px));display:flex;justify-content:flex-end}
+.desk .save .btn{max-width:420px;margin:0}
+.desk .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}.desk .res li{margin:0}
+.desk #bList{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:12px}.desk .brow{margin:0}
+.desk .onb{background:#0e1530}
+.desk .onb .pane{min-height:0;margin:40px auto;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0/.35)}
+.desk .onb .pane:not(.welcome){background:var(--bg)}
+.desk .dlg{place-self:center}
+
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="r"><h1 class="nbrand"><img src="logo-wordmark.png" alt="No Breakers" width="200" height="27"><span>Free Card Scanner</span></h1><button id="setBtn" type="button">Settings</button></div>
+  <div class="r"><h1 class="nbrand"><img src="logo-wordmark.png" alt="No Breakers" width="200" height="27"><span>Free Card Scanner</span></h1><span class="hbtns"><button id="viewBtn" type="button">Desktop view</button><button id="setBtn" type="button">Settings</button></span></div>
   <div class="tabs" role="tablist"><button role="tab" id="tabAdd" aria-selected="true">Add</button><button role="tab" id="tabSold" aria-selected="false">Sell / Edit</button><button role="tab" id="tabReq" aria-selected="false">Requests <span class="badge hide" id="reqBadge"></span></button><button role="tab" id="tabBatch" aria-selected="false">Batch</button></div>
 </header>
 
 <main id="addView">
+<div class="acol aL">
   <div class="src" role="radiogroup" aria-label="Where photos come from"><button type="button" role="radio" data-src="camera" aria-checked="true">📷 Camera</button><button type="button" role="radio" data-src="gallery" aria-checked="false">🖼 Gallery</button></div>
   <div class="shots">
     <label class="shot" id="shot0" for="cam0"><img alt="" class="hide"><b>📷 Front</b><small>Take or choose a photo</small></label>
@@ -228,6 +250,8 @@ input.filled{border-color:var(--blue)}
   <div class="auto"><span>Look up eBay price<small>Median of current Buy It Now listings, filled into Price</small></span><input type="checkbox" class="switch" id="ebayOn" aria-label="Look up eBay price"></div>
   <div class="status" id="status"></div>
   <div class="count hide" id="countBox"><span id="countText">Adding in 3…</span><button class="btn" type="button" id="countStop">Stop</button></div>
+</div>
+<div class="acol aR">
 
   <form id="f" autocomplete="off">
     <div class="full"><label for="Bin">Bin</label><input id="Bin" name="Bin" list="binList" required placeholder="A1"><datalist id="binList"></datalist></div>
@@ -244,6 +268,7 @@ input.filled{border-color:var(--blue)}
     <div class="full"><label for="Video">Highlight video <span class="opt">(read from the card's QR code)</span></label><input id="Video" name="Video" inputmode="url" placeholder="Filled in automatically on Sizzle Reel cards"></div>
   </form>
   <div class="recent hide" id="recentWrap"><h2>Added this session</h2><div id="recent"></div></div>
+</div>
 </main>
 
 <main id="reqView" class="hide">
@@ -374,6 +399,7 @@ input.filled{border-color:var(--blue)}
     <div style="flex:1"></div>
     <div class="row"><button class="btn" type="button" id="sCancel">Close</button><button class="btn pri" type="button" id="sSave">Test &amp; connect</button></div>
     <button class="ghost" type="button" data-go="pSetup" style="color:var(--mute);border-color:var(--line)">How do I set up my sheet?</button>
+    <div class="resetbox"><button class="ghost danger" type="button" id="resetBtn">Reset this app</button><small id="resetNote">Forgets your sheet link, password and settings on this device. Your sheet and cards aren't touched.</small></div>
     <p class="copyr">No Breakers Free Card Scanner · © 2026 No Breakers · free to use, please don't resell or rebrand it</p>
   </div>
 </section>
@@ -1794,6 +1820,19 @@ $("sSave").onclick = async () => {
   } catch (e){
     m.innerHTML = `<div class="errbox"><b>Couldn't connect.</b> ${esc(e.message === "Failed to fetch" ? "Check the URL, and that the deployment's access is set to Anyone." : e.message)}<br>Changed the script? Deploy → Manage deployments → ✏️ → New version.</div>`;
   }
+};
+/* ---------------- desktop / mobile view ---------------- */
+const wantDesk = () => { const v = store.get("view"); return v ? v === "desktop" : matchMedia("(min-width: 900px)").matches; };
+function applyView(){ const d = wantDesk(); document.body.classList.toggle("desk", d); $("viewBtn").textContent = d ? "📱 Mobile view" : "🖥"; $("viewBtn").setAttribute("aria-label", d ? "Switch to the mobile view" : "Switch to the desktop view"); }
+$("viewBtn").onclick = () => { store.set("view", wantDesk() ? "mobile" : "desktop"); applyView(); };
+matchMedia("(min-width: 900px)").addEventListener("change", applyView);
+applyView();
+/* ---------------- reset this app (this device only) ---------------- */
+$("resetBtn").onclick = () => {
+  const b = $("resetBtn");
+  if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "Tap again to reset"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Reset this app"; }, 5000); return; }
+  try { Object.keys(localStorage).filter(k => k.startsWith("nbfs_")).forEach(k => localStorage.removeItem(k)); } catch {}
+  location.reload();
 };
 if (!store.get("url")) openSettings();
 updateSoldLink();
