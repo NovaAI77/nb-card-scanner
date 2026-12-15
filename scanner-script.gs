@@ -21,7 +21,9 @@
  *
  * Photos go to a Drive folder "Card Inventory Photos" (viewable by anyone with the link).
  * Sales go to a private sheet "Card Sales (private)" in your Drive.
- * Your inventory is the FIRST tab of this sheet (row 1 = headers).
+ * Your inventory is the FIRST tab of this sheet (row 1 = headers). setup lays it out for you:
+ *   Bin | Year | Set | Player | Card # | Team | Qty | Price | Notes | Photo
+ * Afterwards, reload the sheet for the 📷 Scanner menu (Tidy up sheet, Fill in missing teams).
  */
 
 
@@ -258,19 +260,22 @@ function fillTeams() {
   try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, '📷 Teams', 8); } catch (e) {}
 }
 
-// Links tab for the site's Other Stuff page. Type: Social (or Link), Video (YouTube plays on the page), Photo.
-// Merch for sale goes in your inventory instead, in bins named "Merch - Prints", "Merch - Jerseys", etc.
-// A brand-new, empty sheet: add the column headers the app and site use (your inventory is the FIRST tab).
+// Lays out a blank inventory tab: the column headers, then widths, colours and a frozen header row. Safe to run again:
+// it never touches a tab that already has headers. (setup runs it for you; it's also in the 📷 Scanner menu.)
+const INV_HEAD = ['Bin', 'Year', 'Set', 'Player', 'Card #', 'Team', 'Qty', 'Price', 'Notes', 'Photo'];
 function setupSheet() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   if (sh.getLastRow() > 0 && String(sh.getRange(1, 1).getValue()).trim()) {
-    try { SpreadsheetApp.getActiveSpreadsheet().toast('This sheet already has headers in row 1, so nothing was changed.', '📷 Scanner', 8); } catch (e) {}
-    return;
+    try { SpreadsheetApp.getActiveSpreadsheet().toast('This tab already has headers in row 1, so nothing was changed.', '📷 Scanner', 8); } catch (e) {}
+    return false;
   }
-  const head = ['Bin', 'Year', 'Set', 'Player', 'Card #', 'Team', 'Qty', 'Price', 'Notes', 'Photo'];
-  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+  if (/^sheet ?1$/i.test(sh.getName())) sh.setName('Inventory');
+  sh.getRange(1, 1, 1, INV_HEAD.length).setValues([INV_HEAD]).setFontWeight('bold').setBackground('#0e1530').setFontColor('#ffffff');
   sh.setFrozenRows(1);
-  try { SpreadsheetApp.getActiveSpreadsheet().toast('Headers added. Add cards with the scanner app, or type them in.', '📷 Scanner', 8); } catch (e) {}
+  [110, 70, 190, 170, 80, 170, 50, 70, 220, 220].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.getRange(2, 1, Math.max(sh.getMaxRows() - 1, 1), INV_HEAD.length).setNumberFormat('@');   // keeps "US285", "0123", "2023-24" exactly as typed
+  try { SpreadsheetApp.getActiveSpreadsheet().toast('Your inventory tab is ready. Add cards with the scanner app.', '📷 Scanner', 8); } catch (e) {}
+  return true;
 }
 
 /* ---------------- add ---------------- */
