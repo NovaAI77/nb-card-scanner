@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<!-- No Breakers Free Card Scanner v1.0 (December 2026). © 2026 No Breakers (no-breakers.com). Free to use; please don't resell or rebrand it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>No Breakers Free Card Scanner</title>
+<meta name="description" content="A free card scanning app from No Breakers: snap a card and the AI adds it to your own Google Sheet.">
+<meta name="theme-color" content="#0e1530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NB Scanner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="logo-badge.png">
+<link rel="icon" href="logo-badge.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script>
+const SHEET_CSV_URL = "";   // not used: cards are read through your own sheet's script, so your sheet can stay private
+const TEMPLATE_URL = "";   // the shared template sheet (File > Make a copy). "" = new sheet + paste the script
+const SCRIPT_FILE = "scanner-script.gs";   // the sheet script, next to this page
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fb,#0b1022);--card:light-dark(#fff,#141b36);--ink:light-dark(#0e1530,#eef1fb);--mute:light-dark(#5a6382,#9aa3c4);--line:light-dark(#dfe3ef,#26305a);--blue:#0e1530;--yel:#ffd43b;--red:#d7263d;--ok:#1a8a4a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1{font-family:"Archivo Black",Inter,sans-serif;font-weight:400;font-size:26px;line-height:1.05;margin:0}
+h1 em{font-style:normal;background:var(--yel);color:#10162e;border-radius:6px;padding:0 6px;font-size:16px;vertical-align:4px}
+.top{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.top .r{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top .r button{background:transparent;border:1.5px solid rgb(255 255 255/.5);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:inherit;font-weight:600}
+.tabs{display:flex;gap:4px;margin-top:12px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:12px 12px 0 0;background:rgb(255 255 255/.15);color:#fff;font:inherit;font-weight:600;font-size:17px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.badge{display:inline-block;min-width:22px;padding:1px 6px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;line-height:20px;margin-left:4px;vertical-align:1px}
+.req{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.req header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.req header b{font-size:18px}.req header span{font-size:13px;color:var(--mute)}
+.req .who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-weight:600}
+.req .who .btn{min-height:34px;font-size:13px;padding:0 10px}
+.req .msg{font-style:italic;color:var(--mute);margin:4px 0 8px}
+.req .lines{white-space:pre-line;font-size:14px;line-height:1.5;margin:8px 0;padding:10px 12px;background:var(--bg);border-radius:10px}
+.req .tot{display:flex;justify-content:space-between;font-weight:700;margin:6px 0 10px}
+.req .acts{display:flex;gap:8px}.req .acts .btn{flex:1}
+.req header .nm{display:flex;align-items:center;gap:10px}.req header input[type=checkbox],.bulk input{min-height:0;padding:0;width:24px;height:24px;accent-color:var(--ink);flex:none;margin:0}
+.req.picked{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.bulk{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.bulk label{display:flex;align-items:center;gap:8px;font-weight:600;flex:1;min-width:150px}.bulk .btn{min-height:40px;padding:0 14px}
+.bill{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.bill label{font-size:13px;font-weight:600;color:var(--mute)}
+.bill input{margin-top:3px}
+.grand{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:18px;padding:4px 2px}
+.sendrow{display:flex;gap:8px;margin:4px 0 12px}.sendrow .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#fff1bf;color:#6b5200}
+.pill.new{background:#fbd5da;color:#8a1525}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+main{max-width:640px;margin:0 auto;padding:16px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:160px;border:2px dashed var(--blue);border-radius:16px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;position:relative;overflow:hidden;text-align:center;padding:8px}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot b{position:relative;background:var(--yel);color:#10162e;padding:7px 12px;border-radius:99px;font-size:15px}
+.shot small{position:relative;font-weight:400;color:var(--mute);font-size:13px}
+.shot.extra{min-height:96px;border-style:dotted;border-color:var(--line)}
+.shot.extra b{background:var(--card);border:1.5px solid var(--line);font-size:14px}
+.src{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;background:var(--line);border-radius:12px}
+.src button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.src button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.upall{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;margin-top:10px;min-height:48px;text-align:center}
+.upall small{font-weight:400;font-size:12px;color:var(--mute)}
+.shot .x{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgb(0 0 0/.55);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:none}
+.shot.has .x{display:block}
+.shot.has small{display:none}.shot.has b{position:absolute;bottom:8px;font-size:13px;padding:4px 10px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--yel);border-color:var(--yel);color:#10162e}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5}
+.status{font-size:15px;margin:12px 0 0;min-height:22px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.conf{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px}
+.conf.high{background:#d5f2df;color:#135c33}.conf.medium{background:#fff1bf;color:#6b5200}.conf.low{background:#fbd5da;color:#8a1525}
+.auto{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+.auto span{font-size:14px}.auto small{display:block;color:var(--mute);font-size:13px}
+.switch{appearance:none;width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;cursor:pointer;margin:0;min-height:0;padding:0;border:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.switch:checked{background:var(--ok)}.switch:checked::after{left:25px}
+.count{margin-top:12px;background:var(--ok);color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.count .btn{min-height:38px;background:#fff;color:#10162e;border:0}
+form{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px;font-weight:600}
+input{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:17px}
+input:focus{outline:3px solid var(--yel);outline-offset:1px;border-color:var(--blue)}
+input.filled{border-color:var(--blue)}
+.full{grid-column:1/-1}
+.qty{display:flex;gap:6px}.qty input{text-align:center}.qty .btn{min-width:46px;padding:0}
+.save{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.save .btn{width:100%;max-width:640px;display:block;margin:0 auto;min-height:54px;font-size:18px}
+.recent{margin-top:22px}.recent h2{font-size:15px;margin:0 0 6px}
+.recent div{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.today{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.today b{font-family:"Archivo Black",sans-serif;font-weight:400;font-size:26px}
+.today span{color:var(--mute);font-size:14px}
+.find{display:flex;gap:8px}.find input{flex:1}
+.res{list-style:none;margin:12px 0 0;padding:0}
+.res li{background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin-bottom:8px}
+.res button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;cursor:pointer;min-height:56px}
+.res img{width:44px;height:60px;object-fit:cover;border-radius:4px;background:var(--line);flex:none}
+.res .t{flex:1}.res .t b{display:block}.res .t span{font-size:14px;color:var(--mute)}
+.res .q{font-weight:600;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:10px;font-weight:600;color:#fff;background:var(--ok);z-index:20;max-width:90vw;text-align:center}
+.toast.err{background:var(--red)}
+.facepv{display:inline-flex;align-items:center;gap:8px;margin-left:6px;vertical-align:middle}.facepv img{width:40px;height:56px;object-fit:cover;border-radius:6px;border:2px solid var(--line)}.facepv button{border:0;background:none;color:var(--red);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.bface{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px}.bfacepv{width:34px;height:48px;object-fit:cover;border-radius:5px;vertical-align:middle;margin-left:4px}
+.bpr2{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}.bnote{color:var(--mute);font-size:13px;margin-top:-6px}
+.opt{font-weight:400;color:var(--mute);font-size:13px}
+.fboth{display:flex!important;flex-direction:column;align-items:center;justify-content:center;width:100%;margin-bottom:8px;font-weight:700}.fboth small{font-weight:400;font-size:12px;color:var(--mute)}.fswap{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;margin-left:6px;min-height:0}
+.bflat{border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}.bflat summary{cursor:pointer;font-weight:700}.bflat p{font-size:14px;color:var(--mute);margin:8px 0 10px}.bflat .bpick{margin-bottom:8px}.fstate{font-size:14px;margin-bottom:10px}.bflat #fGo{width:100%}
+.bhelp{font-size:15px;color:var(--mute);margin:4px 0 12px}.bhelp code,.bpair code{font-size:13px}
+.bset{display:grid;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.bpick{display:flex;gap:8px}.bpick .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-size:15px;color:var(--ink);margin:0}
+.bpair{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--ink);margin:0}.bpair span{flex:1}.bpair small{display:block;font-weight:400;color:var(--mute);margin-top:2px}.bpair input{width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--blue)}
+.bbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg);padding:10px 0;margin-top:10px}.bbar span{flex-basis:100%;font-weight:600;font-size:15px}.bbar .btn{flex:1;min-height:42px}
+.brow{display:grid;grid-template-columns:84px 1fr;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;position:relative}
+.brow .pics{display:flex;flex-direction:column;gap:4px}.brow .pics img{width:84px;height:117px;object-fit:contain;background:#0001;border-radius:6px}.brow .pics img.bk{height:58px}
+.brow .bf{display:grid;grid-template-columns:1fr 1fr;gap:6px}.brow .bf input{min-height:38px;padding:6px 9px;font-size:15px}.brow .bf .w{grid-column:1/-1}
+.brow .bst{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;min-height:22px}
+.brow .bx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:99px;border:0;background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.brow.saved{opacity:.6}.brow.saved input{pointer-events:none}.brow .fn{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.berr{color:var(--red);font-weight:600}.bdup{color:#b26a00;font-weight:600}.bnd{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:0}.brow.dup{border-style:dashed}.bok{color:var(--ok);font-weight:600}
+.ov{position:fixed;inset:0;background:rgb(5 10 30/.6);display:grid;place-items:end center;padding:16px;z-index:9}
+.dlg{background:var(--card);border-radius:16px;padding:20px;width:min(480px,100%);margin-bottom:env(safe-area-inset-bottom)}
+.dlg h2{margin:0 0 6px;font-size:20px}.dlg p{font-size:14px;color:var(--mute);margin:0 0 10px}
+.dlg label{margin-top:10px}.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.row .btn{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edlg{max-height:calc(100dvh - 32px);overflow:auto}.edlg .two .full{grid-column:1/-1}.edlg textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.eph{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.eph .ep{position:relative;width:78px;height:106px;border-radius:8px;overflow:hidden;border:2px solid var(--line);background:var(--bg);padding:0;cursor:pointer}
+.eph .ep img{width:100%;height:100%;object-fit:cover;display:block}.eph .ep.cover{border-color:var(--blue)}
+.eph .ep .tag{position:absolute;left:0;right:0;bottom:0;font-size:10px;font-weight:700;background:rgb(0 0 0/.6);color:#fff;text-align:center;padding:2px 0}
+.eph .x,.eph .mv{position:absolute;top:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgb(0 0 0/.65);color:#fff;font-size:14px;line-height:24px;padding:0;cursor:pointer}.eph .x{right:3px}.eph .mv{left:3px}
+.eph .addp{width:78px;height:106px;border-radius:8px;border:2px dashed var(--line);background:none;color:var(--mute);font:600 13px inherit;cursor:pointer}
+.emsg{min-height:1em}
+.gradeRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.gradeRow .opt{flex:1;min-width:160px;font-size:13px}
+.gdlg{max-height:calc(100dvh - 32px);overflow:auto}.gdlg h3{font-size:15px;margin:14px 0 4px}.gdlg h3 small{font-weight:400;color:var(--mute)}.gdlg ul{margin:0;padding-left:18px}.gdlg li,.gdlg p{font-size:14px;line-height:1.45}
+.ghead{background:var(--bg);border-radius:12px;padding:12px 14px}.ghead>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ghead p{margin:6px 0 0}
+.gest{font-size:28px;font-weight:800}.gconf{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:99px;background:var(--line)}
+.gc-high{background:#d1fae5;color:#065f46}.gc-medium{background:#fef3c7;color:#92400e}.gc-low{background:#fee2e2;color:#991b1b}
+.gcap{font-weight:600}.gov{margin:12px 0 0;text-align:center}.gov img{max-width:100%;max-height:360px;border-radius:8px}.gov figcaption{font-size:12px;color:var(--mute);margin-top:4px}
+.gworth{margin-top:14px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}.gworth h3{margin-top:0}
+.gp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mute)}.gp b{display:block;font-size:17px;color:var(--ink)}
+.gwarn{color:#b45309;font-weight:600}.gdisc{font-size:12px;color:var(--mute);margin-top:14px}.gwait{display:flex;align-items:center;gap:10px;font-weight:600}
+.rplist{display:grid;gap:8px;margin:0 0 12px}.rplist label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}.rplist label:has(input:checked){border-color:var(--blue,#2f6bff)}
+.rplist input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}.rplist b{display:block}.rplist small{color:var(--mute);font-size:13px}
+#rpView{display:none}body.rpopen>*:not(#rpView){display:none!important}body.rpopen #rpView{display:block;background:#fff;color:#111;min-height:100vh;padding:14px}
+.rpbar{display:flex;gap:8px;position:sticky;top:0;background:#fff;padding:6px 0 12px;z-index:2}.rpbar .btn{flex:1}
+.rpdoc{font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.rpdoc h2{margin:0;font-size:22px}.rpdoc h3{margin:18px 0 4px;font-size:15px;break-after:avoid}.rpdoc h3 small{font-weight:500;color:#666;margin-left:6px}
+.rpdate{color:#666;margin:2px 0 10px}.rpsum{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 12px;padding:10px 12px;border:1px solid #ddd;border-radius:8px}.rpsum small{display:block;color:#666;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.rpsum b{font-size:16px}
+.rpdoc table{width:100%;border-collapse:collapse;font-size:12px}.rpdoc th{text-align:left;border-bottom:2px solid #333;padding:4px 6px;white-space:nowrap}.rpdoc td{border-bottom:1px solid #e3e3e3;padding:4px 6px;vertical-align:top}.rpdoc .r{text-align:right;white-space:nowrap}.rpdoc table.fixed{table-layout:fixed}.rpdoc td:nth-child(5){white-space:nowrap}.rpdoc tr{break-inside:avoid}.rpdoc thead{display:table-header-group}
+#rpView{overflow-x:auto}
+@media print{body.rpopen #rpView{padding:0}.noprint{display:none!important}@page{margin:12mm}}
+.vfind{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px}.vfind summary{font-weight:700;cursor:pointer}
+.vfind p{font-size:14px;color:var(--mute);margin:8px 0}.vfchk{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;margin:0 0 10px}.vfchk input{width:20px;height:20px;min-height:0;flex:none;margin:1px 0 0;padding:0}
+.vfrow{display:flex;gap:8px}.vfrow .btn{flex:1}
+.garow{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:14px;font-weight:600}.garow input{width:80px;min-height:36px;padding:4px 8px}
+.vflist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}.vflist li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.vflist .ok{color:var(--ok);font-weight:700}.vflist .no{color:var(--mute)}.vflist .btn{min-height:32px;padding:0 10px;font-size:13px}
+.eph .rot{position:absolute;bottom:22px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(0 0 0/.65);color:#fff;font-size:17px;line-height:28px;padding:0;cursor:pointer}.eph .ep:not(.cover) .rot{bottom:3px}
+.eph .ep.busy::after{content:"";position:absolute;inset:0;background:rgb(255 255 255/.5)}
+.edel{width:100%;margin-top:14px;background:none;border-color:transparent;color:var(--red);font-weight:700}.edel.sure{background:var(--red);border-color:var(--red);color:#fff}
+.ebay{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.ebay .btn{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;font-size:14px}
+.ebay b{color:var(--ink)}
+.hide{display:none!important}
+.nbrand{display:flex;flex-direction:column;gap:3px}.nbrand img{width:200px;height:auto;display:block}.nbrand span{font:700 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--yel)}
+.top .tabs [aria-selected="true"]{border-bottom-color:var(--yel)!important}
+.btn.pri{background:var(--yel)!important;color:#1a1300!important;border-color:var(--yel)!important}
+.onb{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto}
+.onb .pane{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.onb .hero{background:#0e1530;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 22px;display:flex;flex-direction:column;gap:8px}
+.onb .hero h2{margin:0;font:400 26px/1.15 "Archivo Black",Inter,sans-serif}.onb .hero p{margin:0;color:#b9c4d6;font-size:14px}
+.onb .back{align-self:flex-start;background:none;border:0;color:#9fb3d1;font:inherit;font-size:14px;min-height:36px;padding:0;cursor:pointer}
+.onb .body{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.onb .hero .big{font:400 32px/1.1 "Archivo Black",Inter,sans-serif;margin:18px 0 4px;color:#fff}.onb .hero .lead{font-size:16px;line-height:1.5;color:#b9c4d6}
+.onb .pts{display:flex;flex-direction:column;gap:10px;background:#172133;border:1px solid #26334a;border-radius:14px;padding:14px;font-size:14px;color:#dbe3ef}
+.onb .pts b{color:#fff}
+.onb .welcome{background:#0e1530;color:#fff;min-height:100%}
+.onb .welcome .body{padding:0 20px 24px}
+.onb .ghost{display:block;text-align:center;border:1px solid #2c3a52;border-radius:12px;padding:13px;color:#b9c4d6;background:none;font:inherit;font-weight:600;width:100%;cursor:pointer}
+.onb .fine{font-size:12px;color:#8a97ad;text-align:center;margin:0}.onb .fine a{color:var(--yel)}
+.onb ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:st}
+.onb li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 56px;position:relative;font-size:14px;line-height:1.5;counter-increment:st}
+.onb li::before{content:counter(st);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--yel);color:#1a1300;font-weight:800;display:grid;place-items:center}
+.onb li h3{margin:0 0 4px;font-size:16px}.onb li p{margin:0}.onb li .btn{display:inline-flex;align-items:center;margin:8px 6px 0 0;min-height:40px;padding:0 14px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.onb .kv{display:flex;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:12px ui-monospace,Menlo,monospace;margin-top:6px}
+.onb .tip{background:#fff8e6;border:1px solid #f1dca4;border-radius:12px;padding:12px;font-size:13px;color:#5a4612}
+.onb label{font-weight:600;font-size:14px}.onb input[type=password],.onb input#sUrl{width:100%}
+.onb .okbox{display:flex;gap:10px;background:#e9f7ef;border:1px solid #b7e2c8;color:#174d2f;border-radius:12px;padding:12px;font-size:14px}
+.onb .errbox{background:#fdeceb;border:1px solid #f3c1bd;color:#7a1c14;border-radius:12px;padding:12px;font-size:14px}
+.onb .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}.onb .sw small{display:block;color:var(--mute);font-weight:400}
+.copyr{font-size:11px;color:var(--mute);text-align:center;margin:18px 0 0}
+.nograde .gradeRow,.nograde #gaBox{display:none!important}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="r"><h1 class="nbrand"><img src="logo-wordmark.png" alt="No Breakers" width="200" height="27"><span>Free Card Scanner</span></h1><button id="setBtn" type="button">Settings</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabAdd" aria-selected="true">Add</button><button role="tab" id="tabSold" aria-selected="false">Sell / Edit</button><button role="tab" id="tabReq" aria-selected="false">Requests <span class="badge hide" id="reqBadge"></span></button><button role="tab" id="tabBatch" aria-selected="false">Batch</button></div>
+</header>
+
+<main id="addView">
+  <div class="src" role="radiogroup" aria-label="Where photos come from"><button type="button" role="radio" data-src="camera" aria-checked="true">📷 Camera</button><button type="button" role="radio" data-src="gallery" aria-checked="false">🖼 Gallery</button></div>
+  <div class="shots">
+    <label class="shot" id="shot0" for="cam0"><img alt="" class="hide"><b>📷 Front</b><small>Take or choose a photo</small></label>
+    <label class="shot" id="shot1" for="cam1"><img alt="" class="hide"><b>📷 Back</b><small>Optional — helps with year &amp; number</small></label>
+    <label class="shot extra" id="shot2" for="cam2x"><img alt="" class="hide"><b>＋ Photo 3</b><small>Close-up, corners, serial #</small></label>
+    <label class="shot extra" id="shot3" for="cam3x"><img alt="" class="hide"><b>＋ Photo 4</b><small>Slab label, flaws…</small></label>
+  </div>
+  <input id="cam0" type="file" accept="image/*" class="hide">
+  <input id="cam1" type="file" accept="image/*" class="hide">
+  <input id="cam2x" type="file" accept="image/*" class="hide">
+  <input id="cam3x" type="file" accept="image/*" class="hide">
+  <label class="btn upall" for="camAll">📁 Upload photos <small>pick up to 4: front, back, then extras</small></label>
+  <input id="camAll" type="file" accept="image/*" multiple class="hide">
+  <div class="auto"><span>Auto-add when sure<small>Saves on its own when the AI has high confidence</small></span><input type="checkbox" class="switch" id="autoAdd" aria-label="Auto-add when sure"></div>
+  <div class="auto hide" id="faceRow"><span>Crop to the player's face<small>Battle Deck only: saves a headshot for MVP Battles</small></span><input type="checkbox" class="switch" id="faceOn" aria-label="Crop to the player's face"></div>
+  <div class="auto"><span>Look up eBay price<small>Median of current Buy It Now listings, filled into Price</small></span><input type="checkbox" class="switch" id="ebayOn" aria-label="Look up eBay price"></div>
+  <div class="status" id="status"></div>
+  <div class="count hide" id="countBox"><span id="countText">Adding in 3…</span><button class="btn" type="button" id="countStop">Stop</button></div>
+
+  <form id="f" autocomplete="off">
+    <div class="full"><label for="Bin">Bin</label><input id="Bin" name="Bin" list="binList" required placeholder="A1"><datalist id="binList"></datalist></div>
+    <div><label for="Year">Year</label><input id="Year" name="Year" inputmode="numeric" placeholder="2018"></div>
+    <div><label for="Card #">Card #</label><input id="Card #" name="Card #" placeholder="US285" autocapitalize="characters"></div>
+    <div class="full"><label for="Player">Player</label><input id="Player" name="Player" placeholder="Shohei Ohtani" autocapitalize="words"></div>
+    <div class="full"><label for="Set">Set</label><input id="Set" name="Set" placeholder="Topps Update" autocapitalize="words"></div>
+    <div class="full"><label for="Team">Team</label><input id="Team" name="Team" placeholder="Montreal Canadiens" autocapitalize="words"></div>
+    <div><label for="Qty">Qty</label><div class="qty"><button class="btn" type="button" data-q="-1" aria-label="One less">−</button><input id="Qty" name="Qty" inputmode="numeric" value="1"><button class="btn" type="button" data-q="1" aria-label="One more">+</button></div></div>
+    <div><label for="Price">Price $ <span style="font-weight:400">(optional)</span></label><input id="Price" name="Price" inputmode="decimal" placeholder="For $20+ bins"></div>
+    <div class="full ebay"><span id="ebayInfo"></span><a id="soldLink" class="btn" target="_blank" rel="noopener" href="https://www.ebay.com/">eBay sold ↗</a></div>
+    <div class="full gradeRow"><button class="btn" type="button" id="gradeBtn">🔎 Grade check</button><span id="gradeNote" class="opt">AI condition estimate + centering + is it worth grading?</span></div>
+    <div class="full"><label for="Notes">Notes</label><input id="Notes" name="Notes" placeholder="RC, /99, PSA 9…"></div>
+    <div class="full"><label for="Video">Highlight video <span class="opt">(read from the card's QR code)</span></label><input id="Video" name="Video" inputmode="url" placeholder="Filled in automatically on Sizzle Reel cards"></div>
+  </form>
+  <div class="recent hide" id="recentWrap"><h2>Added this session</h2><div id="recent"></div></div>
+</main>
+
+<main id="reqView" class="hide">
+  <div class="status" id="rStatus"></div>
+  <div class="bulk hide" id="bulk">
+    <label><input type="checkbox" id="pickAll"> <span id="pickN">Select all</span></label>
+    <button class="btn ok" type="button" data-bulk="Sold" disabled>Sold ✓</button>
+    <button class="btn" type="button" data-bulk="Cancelled" disabled>Cancel</button>
+  </div>
+  <div id="reqList"></div>
+</main>
+
+<main id="batchView" class="hide">
+  <p class="bhelp">Add a whole stack of scanned cards at once. Pick the scanner's pictures; fronts and backs are paired by name (<code>_b</code> = back, Epson FastFoto style). The AI reads each card, you check the list, then save them all.</p>
+  <div class="bset">
+    <div class="bpr2"><div><label for="bBin">Bin for these cards</label><input id="bBin" list="binList" placeholder="A1 - $3"><label class="bface hide" id="bFaceRow"><input type="checkbox" id="bFaceOn"> Crop to the player's face (MVP Battles headshot)</label></div>
+      <div><label for="bPrice">Price for all</label><input id="bPrice" inputmode="decimal" placeholder="$ optional"></div></div>
+    <small class="bnote">The price for all goes on every card that doesn't have its own price. Type a price on a card to override it.</small>
+    <div class="bpick">
+      <label class="btn" for="bFiles">📁 Choose pictures</label>
+      <label class="btn" for="bFolder">🗂 Choose folder</label>
+    </div>
+    <input id="bFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
+    <input id="bFolder" type="file" webkitdirectory multiple class="hide">
+    <details class="bflat"><summary>📠 Scanned several cards at once on a flatbed?</summary>
+      <p>Lay the cards on the glass with a little space between them, on a <b>dark background</b> (leave the lid open, or put black paper over them). Scan the fronts. Then <b>flip each card over where it lies</b> and scan again for the backs. The app cuts out each card and pairs the backs for you.</p>
+      <label class="btn fboth" for="fBoth">🗂 Pick both scans <small>older = fronts, newer = backs</small></label>
+      <div class="bpick"><label class="btn" for="fFront">① Fronts only</label><label class="btn" for="fBack">② Backs only</label></div>
+      <input id="fBoth" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
+      <input id="fFront" type="file" accept="image/jpeg,image/png,image/webp" class="hide">
+      <input id="fBack" type="file" accept="image/jpeg,image/png,image/webp" class="hide">
+      <div class="fstate"><span id="fState">No scans picked yet. The backs scan is optional.</span> <button type="button" class="fswap hide" id="fSwap">⇅ Swap</button></div>
+      <label class="bpair"><input type="checkbox" id="fAI"><span>🤖 Let AI find and match the cards<small>More accurate, especially with toploaders, tight spacing or a light background. Uses 1 AI read per pair of scans.</small></span></label>
+      <button class="btn ok" type="button" id="fGo" disabled>✂️ Cut out the cards</button>
+    </details>
+    <label class="bpair"><input type="checkbox" id="bOrder"><span>Pair in order instead (every 2 pictures = front, back)<small>Use this for scanners that don't add <code>_b</code> to the backs.</small></span></label>
+  </div>
+  <div class="bbar hide" id="bBar">
+    <span id="bSum"></span>
+    <button class="btn" type="button" id="bRead">🤖 Read all with AI</button>
+    <button class="btn ok" type="button" id="bSave" disabled>Save all</button>
+    <button class="btn" type="button" id="bClear">Clear saved</button>
+    <button class="btn" type="button" id="bWipe">Clear all</button>
+  </div>
+  <div id="bList"></div>
+</main>
+
+<main id="soldView" class="hide">
+  <div class="today"><div><span>Sold today</span><br><b id="tCards">—</b> <span>cards</span></div><div style="text-align:right"><span>Total</span><br><b id="tMoney">—</b></div></div>
+  <div class="find">
+    <input id="sq" type="search" placeholder="Find a card to sell or edit…" aria-label="Search inventory">
+    <label class="btn" for="cam2" style="display:inline-flex;align-items:center">📷 Find</label>
+  </div>
+  <input id="cam2" type="file" accept="image/*" class="hide">
+  <details class="vfind" id="vfBox"><summary>▶ Find missing highlight videos</summary>
+    <p>Reads the QR codes on photos you've already uploaded and fills in the video link. Uses no AI credits. Keep this screen open while it runs.</p>
+    <label class="vfchk"><input type="checkbox" id="vfAll"> Check every card without a video, not just Sizzle Reels (slower)</label>
+    <div class="vfrow"><button class="btn pri" type="button" id="vfGo">Start</button><button class="btn hide" type="button" id="vfStop">Stop</button></div>
+    <div class="status" id="vfStatus"></div>
+    <ul class="vflist" id="vfList"></ul>
+  </details>
+  <details class="vfind" id="gaBox"><summary>🔎 Grade check all</summary>
+    <p>Runs a grade check on your existing cards that have photos and lists which ones look worth sending to PSA. Each card is one AI check (a few cents). Keep this screen open while it runs.</p>
+    <div class="garow"><label for="gaMin">Cards priced</label><span>$</span><input id="gaMin" inputmode="decimal" value="25"><span>and up</span></div>
+    <label class="vfchk"><input type="checkbox" id="gaRedo"> Include cards that already have a grade check</label>
+    <div class="vfrow"><button class="btn pri" type="button" id="gaGo">Find cards</button><button class="btn hide" type="button" id="gaStop">Stop</button></div>
+    <div class="status" id="gaStatus"></div>
+    <ul class="vflist" id="gaList"></ul>
+  </details>
+  <details class="vfind" id="rpBox"><summary>📊 Reports</summary>
+    <p>Pick a report, then download it for Excel / Google Sheets, or open it to print or save as a PDF.</p>
+    <div class="rplist">
+      <label><input type="radio" name="rp" value="inv" checked><span><b>Full inventory</b><small>Every card with bin, price, qty and value, plus totals.</small></span></label>
+
+      <label><input type="radio" name="rp" value="show"><span><b>Card show sheet</b><small>Grouped by bin with prices and a "sold" box to tick, for your table.</small></span></label>
+    </div>
+    <div class="vfrow"><button class="btn" type="button" id="rpCsv">⬇️ Excel / Sheets</button><button class="btn pri" type="button" id="rpPrint">🖨️ Print / PDF</button></div>
+    <div class="status" id="rpStatus"></div>
+  </details>
+  <details class="vfind" id="smBox"><summary>🗺️ Make a sitemap for Google</summary>
+    <p>Lists every player, team and bin page on your site so Google can find them. Upload the file to GitHub (replace the old one) about once a month, or after adding lots of new players.</p>
+    <div class="vfrow"><button class="btn pri" type="button" id="smGo">Make sitemap.xml</button></div>
+    <div class="status" id="smStatus"></div>
+  </details>
+  <div class="status" id="sStatus"></div>
+  <ul class="res" id="res"></ul>
+  <p class="copyr">No Breakers Free Card Scanner · © 2026 No Breakers · free to use, please don't resell or rebrand it</p>
+</main>
+
+<div class="save" id="saveBar"><button class="btn pri" id="saveBtn" type="button">Add to sheet</button></div>
+
+<div class="onb hide" id="onb" role="dialog" aria-modal="true" aria-label="Connect to your sheet">
+<section class="pane welcome" id="pWelcome">
+  <div class="hero" style="background:none;padding-bottom:0"><h1 class="nbrand"><img src="logo-wordmark.png" alt="No Breakers" width="280" height="38" style="width:280px"><span style="font-size:13px">Free Card Scanner</span></h1>
+  <p class="big">Snap a card.<br>It lands in your sheet.</p>
+  <p class="lead">A free card scanning app from No Breakers. Take a photo and the AI reads the year, set, player and card number, then adds the card to your own Google Sheet.</p></div>
+  <div class="body">
+    <div class="pts"><span><b>Your sheet.</b> Cards, photos and prices live in your Google Drive.</span><span><b>Your keys.</b> Your password and AI key stay in your sheet's script. This app never stores or sees your key.</span><span><b>About 15 minutes</b> to set up, once.</span></div>
+    <div style="flex:1"></div>
+    <button class="btn pri" type="button" data-go="pSetup" style="width:100%;min-height:52px;font-size:17px">Set up my sheet</button>
+    <button class="ghost" type="button" data-go="pConnect">I already have one: connect</button>
+    <p class="fine">Free to use. You pay Anthropic only for your own AI reads, a small charge per card.<br>© 2026 <a href="https://no-breakers.com" target="_blank" rel="noopener">No Breakers</a> · hockey singles, no breaks.</p>
+  </div>
+</section>
+<section class="pane hide" id="pSetup">
+  <div class="hero"><button class="back" type="button" data-go="pWelcome">‹ Back</button><h2>Set up your sheet</h2><p>Once. Everything stays in your own Google account.</p></div>
+  <div class="body"><ol>
+    <li><h3>Make a new Google Sheet</h3><p>Go to <b>sheets.new</b> (or Google Sheets → Blank) and give it a name, like "My Card Inventory".</p><a class="btn" target="_blank" rel="noopener" href="https://sheets.new">Open a new sheet ↗</a></li><li><h3>Paste in the scanner script</h3><p>In your sheet: <b>Extensions → Apps Script</b>. Delete what's there, paste the script, and click 💾 Save.</p><button class="btn" type="button" id="copyScript">Copy the script</button> <a class="btn" id="dlScript" download="scanner-script.gs" href="">Download it</a></li>
+    <li><h3>Get your AI key</h3><p>Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener"><b>console.anthropic.com</b></a> → <b>API Keys</b> → <b>Create key</b>. Add a few dollars of credit under <b>Billing</b>. Copy the key (it starts with sk-ant-).</p></li>
+    <li><h3>Put your keys in the script</h3><p>In Apps Script: ⚙ <b>Project Settings</b> → <b>Script Properties</b> → <b>Add script property</b>, twice:</p><div class="kv"><b>APP_PASSWORD</b><span>a password you pick</span></div><div class="kv"><b>ANTHROPIC_API_KEY</b><span>sk-ant-…</span></div></li>
+    <li><h3>Run setup once</h3><p>Back in the editor, pick <b>setup</b> in the list next to ▷ <b>Run</b>, click Run, and allow what Google asks. It makes your photo folder and sales log, and adds the column headers to your sheet.</p></li>
+    <li><h3>Publish it as a web app</h3><p><b>Deploy → New deployment</b> → ⚙ → <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click Deploy and copy the <b>Web app URL</b>.</p></li>
+    <li><h3>Connect this app</h3><p>Tap the button below, then paste the URL and your password.</p></li>
+  </ol>
+  <div class="tip"><b>"Google hasn't verified this app"?</b> That's normal for your own script. Click <b>Advanced → Go to (your project)</b>, then <b>Allow</b>.</div>
+  <button class="btn pri" type="button" data-go="pConnect" style="width:100%;min-height:52px;font-size:17px">I've deployed it: connect</button>
+  </div>
+</section>
+<section class="pane hide" id="pConnect">
+  <div class="hero"><button class="back" type="button" data-go="pWelcome" id="cBack">‹ Back</button><h2>Connect your sheet</h2><p>Saved on this phone only. Never sent to No Breakers.</p></div>
+  <div class="body">
+    <label for="sUrl">Web app URL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off">
+    <small style="color:var(--mute);margin-top:-6px">From Deploy → Manage deployments in your sheet's Apps Script.</small>
+    <label for="sPw">Password</label><input id="sPw" type="password" autocapitalize="off" autocorrect="off">
+    <small style="color:var(--mute);margin-top:-6px">The APP_PASSWORD you put in Script Properties.</small>
+    <div id="sMsg" role="status"></div>
+    <div class="sw"><span>AI grade check<small>Estimates condition and centering. Uses more AI credit per card.</small></span><input type="checkbox" class="switch" id="sGrade" aria-label="AI grade check"></div>
+    <div style="flex:1"></div>
+    <div class="row"><button class="btn" type="button" id="sCancel">Close</button><button class="btn pri" type="button" id="sSave">Test &amp; connect</button></div>
+    <button class="ghost" type="button" data-go="pSetup" style="color:var(--mute);border-color:var(--line)">How do I set up my sheet?</button>
+    <p class="copyr">No Breakers Free Card Scanner · © 2026 No Breakers · free to use, please don't resell or rebrand it</p>
+  </div>
+</section>
+</div>
+
+<div class="ov hide" id="sellOv"><div class="dlg">
+  <h2 id="sellTitle">Mark sold</h2>
+  <p id="sellSub"></p>
+  <div class="two">
+    <div><label for="sellQty">How many</label><div class="qty"><button class="btn" type="button" data-sq="-1" aria-label="One less">−</button><input id="sellQty" inputmode="numeric" value="1"><button class="btn" type="button" data-sq="1" aria-label="One more">+</button></div></div>
+    <div><label for="sellPrice">Price each $</label><input id="sellPrice" inputmode="decimal"></div>
+  </div>
+  <div class="row"><button class="btn" type="button" id="sellCancel">Cancel</button><button class="btn" type="button" id="sellEdit">✏️ Edit</button><button class="btn red" type="button" id="sellGo">Mark sold</button></div>
+</div></div>
+<div class="ov hide" id="editOv"><div class="dlg edlg">
+  <h2>Edit card</h2>
+  <p>Changes save straight to your sheet. The site shows them within a few minutes.</p>
+  <label>Photos <span class="opt">(tap to replace · ↻ rotate · ★ cover · ✕ remove · up to 4)</span></label>
+  <div class="eph" id="ePh"></div>
+  <input id="ePick" type="file" accept="image/*" multiple class="hide">
+  <div class="gradeRow"><button class="btn" type="button" id="eGrade">🔎 Grade check</button><span id="eGradeNote" class="opt"></span></div>
+  <div class="two">
+    <div class="full"><label for="ePlayer">Player</label><input id="ePlayer" autocapitalize="words"></div>
+    <div><label for="eYear">Year</label><input id="eYear"></div>
+    <div><label for="eSet">Set</label><input id="eSet"></div>
+    <div><label for="eNum">Card #</label><input id="eNum"></div>
+    <div><label for="eBin">Bin</label><input id="eBin" list="binList"></div>
+    <div class="full"><label for="eTeam">Team</label><input id="eTeam" autocapitalize="words"></div>
+    <div><label for="ePrice">Price $</label><input id="ePrice" inputmode="decimal" placeholder="Bin price"></div>
+    <div><label for="eQty">Qty</label><input id="eQty" inputmode="numeric"></div>
+    <div class="full"><label for="eNotes">Notes</label><textarea id="eNotes" rows="3"></textarea></div>
+    <div class="full"><label for="eVideo">Highlight video link</label><input id="eVideo" inputmode="url" placeholder="https://…"></div>
+  </div>
+  <p id="eMsg" class="emsg"></p>
+  <div class="row"><button class="btn" type="button" id="eCancel">Cancel</button><button class="btn pri" type="button" id="eSave">Save changes</button></div>
+  <button class="btn edel" type="button" id="eDel">🗑 Delete this card</button>
+</div></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+{
+const $ = s => document.getElementById(s);
+const store = { get(k, d=""){ try { return localStorage.getItem("nbfs_"+k) ?? d; } catch { return d; } },
+                set(k, v){ try { localStorage.setItem("nbfs_"+k, v); } catch {} } };
+const FIELDS = ["Bin","Year","Set","Player","Team","Card #","Qty","Price","Notes","Video"];
+const KEYS = ["Bin","Year","Set","Player","Card #"];
+const SITE_URL = "";   // your site's address, for the sitemap (no slash at the end). "" hides the sitemap tool
+const REQUESTS_TAB = false;                    // false hides the Requests tab (for setups without a shop cart)
+const photos = [null, null, null, null];        // front, back, extra, extra — front & back are used to identify
+let run = 0, countT = null, inv = [], selling = null, photoSet = 0;   // photoSet changes when the photos are cleared
+
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hide"), 2800); }
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + (Number(n) || 0).toFixed(2).replace(/\.00$/, "");
+const cleanPrice = p => String(p || "").replace(/[^\d.]/g, "");
+// A bin has one fixed price only if its name has a single $ amount and no range: "A1 - $5" yes; "$20+", "H2 - $100 & Up", "H1 - $20 - $100" no.
+const flatPriceOf = (b => { const s = String(b || "").split(/\s*[›>|]\s*/).pop(), all = s.match(/\$\s*\d+(?:\.\d+)?/g) || []; if (all.length !== 1 || /\+|&|\bup\b|\bplus\b|\bor more\b|\bover\b|\bunder\b/i.test(s)) return null; return parseFloat(all[0].replace(/[^\d.]/g, "")); });
+const binPrice = b => { const p = flatPriceOf(b); return p == null ? "" : String(p); };
+
+/* Shrink photos: a 1200px copy for the AI, a 600px copy to store. */
+function shrink(file){
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const at = max => { const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", max > 1200 ? 0.9 : 0.85); };
+      ok({ url, data: at(1200), thumb: at(1600) });          // 1200 px to the AI (fast, cheap); 1600 px saved for buyers
+    };
+    im.onerror = bad; im.src = url;
+  });
+}
+
+async function call(body){
+  const url = store.get("url");
+  if (!url){ openSettings(); throw new Error("Connect to your sheet first"); }
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ password: store.get("pw"), ...body }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "Something went wrong");
+  return j;
+}
+
+/* ---------------- tabs ---------------- */
+function tab(which){
+  const views = { add: "addView", sold: "soldView", req: "reqView", batch: "batchView" }, tabs = { add: "tabAdd", sold: "tabSold", req: "tabReq", batch: "tabBatch" };
+  for (const k in views){ $(tabs[k]).setAttribute("aria-selected", k === which); $(views[k]).classList.toggle("hide", k !== which); }
+  $("saveBar").classList.toggle("hide", which !== "add");
+  if (which === "sold"){ loadInventory(); loadToday(); }
+  if (which === "req") loadRequests();
+}
+if (!REQUESTS_TAB) $("tabReq").classList.add("hide");
+if (!SITE_URL) $("smBox").classList.add("hide");
+$("tabAdd").onclick = () => tab("add"); $("tabSold").onclick = () => tab("sold"); $("tabReq").onclick = () => tab("req"); $("tabBatch").onclick = () => tab("batch");
+
+/* ---------------- buyer requests ---------------- */
+let reqs = [];
+function ago(iso){
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : new Date(iso).toLocaleDateString();
+}
+function badge(){ const n = reqs.filter(r => r.status === "New").length; $("reqBadge").textContent = n; $("reqBadge").classList.toggle("hide", !n); }
+async function loadRequests(quiet){
+  if (!store.get("url")) return;
+  if (!quiet) $("rStatus").innerHTML = `<span class="spin"></span> Loading requests…`;
+  try {
+    reqs = (await call({ action: "requests" })).requests || [];
+    badge(); if (!quiet) $("rStatus").textContent = ""; drawRequests();
+  } catch (e){ if (!quiet) $("rStatus").textContent = "Couldn't load requests: " + e.message; }
+}
+/* Payment message: cards + shipping + PayPal link, opened ready to send in Messages or email. */
+const num = v => { const n = parseFloat(String(v || "").replace(/[^\d.]/g, "")); return isNaN(n) ? 0 : n; };
+function billOf(card){ const q = f => card.querySelector(`[data-f="${f}"]`); const sub = num(q("sub").value), ship = num(q("ship").value); return { sub, ship, total: Math.round((sub + ship) * 100) / 100 }; }
+function payMessage(r, b){
+  const pp = store.get("paypal");
+  const amt = b.total.toFixed(2);
+  return `Hi ${r.name}, thanks for your card request (#${r.id})!\n\n${r.items}\n\nCards: ${money(b.sub)}\nShipping${b.ship && r.shipLabel ? ` (${r.shipLabel})` : ""}: ${money(b.ship)}\nTotal: ${money(b.total)}\n\n` +
+    (pp ? `Pay here: https://paypal.me/${pp}/${amt}USD\nPlease choose "goods and services" and put #${r.id} in the note.\n\n` : "") +
+    `I'm holding these cards for you. Thanks!`;
+}
+function sendLinks(r){
+  const c = String(r.contact || "").trim(), email = /@/.test(c), digits = c.replace(/[^\d+]/g, "");
+  const btns = [];
+  if (!email && digits.replace(/\D/g, "").length >= 7) btns.push(`<a class="btn pri" data-send="sms" href="#">Text buyer</a>`);
+  if (email) btns.push(`<a class="btn pri" data-send="email" href="#">Email buyer</a>`);
+  btns.push(`<button class="btn" type="button" data-send="copy">Copy message</button>`);
+  return btns.join("");
+}
+function refreshBill(card){
+  const r = reqs.find(x => x.id === card.dataset.id); if (!r) return;
+  const b = billOf(card), msg = payMessage(r, b), c = String(r.contact || "").trim();
+  card.querySelector('[data-f="grand"]').textContent = money(b.total);
+  const sms = card.querySelector('[data-send="sms"]'), em = card.querySelector('[data-send="email"]');
+  if (sms) sms.href = `sms:${c.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(msg)}`;
+  if (em) em.href = `mailto:${c.replace(/[^\w.+@-]/g, "")}?subject=${encodeURIComponent(`Your card request #${r.id}`)}&body=${encodeURIComponent(msg)}`;
+}
+$("reqList").addEventListener("input", e => { const card = e.target.closest(".req"); if (card) refreshBill(card); });
+async function autoHold(card){
+  const r = reqs.find(x => x.id === card.dataset.id); if (!r || r.status !== "New") return;
+  try { const j = await call({ action: "requestUpdate", id: r.id, status: "Held" }); r.status = "Held"; badge();
+    const pill = card.querySelector(".pill"); if (pill){ pill.textContent = "On hold"; pill.classList.remove("new"); }
+    const hb = card.querySelector('[data-st="Held"]'); if (hb) hb.remove();
+    toast(j.problems && j.problems.length ? "On hold, but " + j.problems.join("; ") : "Cards put on hold for this buyer", !!(j.problems && j.problems.length));
+  } catch (err){ toast("Couldn't hold: " + err.message, true); }
+}
+
+function drawRequests(){
+  $("reqList").innerHTML = reqs.length ? reqs.map(r => `<article class="req" data-id="${esc(r.id)}">
+    <header><span class="nm"><input type="checkbox" data-pick aria-label="Select this request"${picked.has(r.id) ? " checked" : ""}><b>${esc(r.name)}</b></span><span><span class="pill ${r.status === "New" ? "new" : ""}">${esc(r.status === "Held" ? "On hold" : "New")}</span> · ${esc(ago(r.received))} · #${esc(r.id)}</span></header>
+    <div class="who">${esc(r.contact)} <button class="btn" type="button" data-copy="${esc(r.contact)}">Copy</button></div>
+    ${r.message ? `<div class="msg">“${esc(r.message)}”</div>` : ""}
+    <div class="lines">${esc(r.items)}</div>
+    <div class="bill">
+      <label>Cards ($)<input inputmode="decimal" data-f="sub" value="${esc(Number(r.total) ? Number(r.total).toFixed(2).replace(/\.00$/, "") : "")}" placeholder="0"></label>
+      <label>Shipping ($)${r.shipLabel ? ` <small>${esc(r.shipLabel)}</small>` : ""}<input inputmode="decimal" data-f="ship" placeholder="0" value="${esc(r.ship || "")}"></label>
+      <div class="grand"><span>Total</span><b data-f="grand">${esc(money((Number(r.total) || 0) + (Number(r.ship) || 0)))}</b></div>
+    </div>
+    <div class="sendrow">${sendLinks(r)}</div>
+    <div class="acts">
+      <button class="btn ok" type="button" data-st="Sold">Sold ✓</button>
+      ${r.status === "New" ? `<button class="btn" type="button" data-st="Held">Hold</button>` : ""}
+      <button class="btn" type="button" data-st="Cancelled">Cancel</button>
+    </div></article>`).join("")
+    : `<p style="color:var(--mute);text-align:center;padding:30px 0">No open requests. When a buyer sends one from your site, it shows up here (and in your email).</p>`;
+  document.querySelectorAll("#reqList .req").forEach(refreshBill);
+  pickUI();
+}
+/* Select several requests (or all) and mark them sold or cancelled in one go. */
+const picked = new Set();
+function pickUI(){
+  for (const id of [...picked]) if (!reqs.some(r => r.id === id)) picked.delete(id);
+  const n = picked.size;
+  $("bulk").classList.toggle("hide", !reqs.length);
+  $("pickAll").checked = !!reqs.length && n === reqs.length; $("pickAll").indeterminate = n > 0 && n < reqs.length;
+  $("pickN").textContent = n ? `${n} selected` : "Select all";
+  document.querySelectorAll("#bulk [data-bulk]").forEach(b => { b.disabled = !n; delete b.dataset.sure; b.textContent = b.dataset.bulk === "Sold" ? "Sold ✓" : "Cancel"; });
+  document.querySelectorAll("#reqList .req").forEach(c => c.classList.toggle("picked", picked.has(c.dataset.id)));
+}
+$("reqList").addEventListener("change", e => {
+  const c = e.target.closest("[data-pick]"); if (!c) return;
+  const id = c.closest(".req").dataset.id; c.checked ? picked.add(id) : picked.delete(id); pickUI();
+});
+$("pickAll").onchange = () => { picked.clear(); if ($("pickAll").checked) reqs.forEach(r => picked.add(r.id)); drawRequests(); };
+$("bulk").addEventListener("click", async e => {
+  const b = e.target.closest("[data-bulk]"); if (!b || b.disabled) return;
+  const st = b.dataset.bulk, ids = [...picked], n = ids.length;
+  if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = st === "Sold" ? `Tap again: ${n} sold` : `Tap again: cancel ${n}`; return; }
+  $("bulk").querySelectorAll("button,input").forEach(x => x.disabled = true);
+  let done = 0, last = null; const probs = [], failed = [];
+  for (const id of ids){
+    $("pickN").textContent = `Working… ${done + 1} of ${n}`;
+    try {
+      const j = await call({ action: "requestUpdate", id, status: st }); last = j;
+      if (j.problems && j.problems.length) probs.push(`#${id}: ` + j.problems.join("; "));
+      reqs = reqs.filter(x => x.id !== id); picked.delete(id); done++;
+    } catch (err){ failed.push(`#${id}`); }
+  }
+  $("pickAll").disabled = false;
+  badge(); drawRequests(); inv = [];
+  if (last && last.today) showToday(last.today);
+  const what = st === "Sold" ? "marked sold" : "cancelled";
+  toast(failed.length ? `${done} ${what}; not saved: ${failed.join(", ")} (still selected)`
+      : probs.length ? `${done} ${what}, but ${probs.join(" · ")}`
+      : `${done} request${done === 1 ? "" : "s"} ${what}` + (st === "Sold" ? " — inventory updated" : " — cards released"), !!(failed.length || probs.length));
+});
+$("reqList").addEventListener("click", async e => {
+  const sd = e.target.closest("[data-send]");
+  if (sd){
+    const card = sd.closest(".req"); refreshBill(card);
+    if (sd.dataset.send === "copy"){ e.preventDefault(); const r = reqs.find(x => x.id === card.dataset.id);
+      try { await navigator.clipboard.writeText(payMessage(r, billOf(card))); toast("Message copied — paste it to the buyer"); } catch { toast("Couldn't copy", true); } }
+    autoHold(card);                                // the link itself opens Messages / email
+    return;
+  }
+  const cp = e.target.closest("[data-copy]");
+  if (cp){ try { await navigator.clipboard.writeText(cp.dataset.copy); toast((cp.dataset.what || "") + (cp.dataset.what ? " copied — paste it to the buyer" : "Copied")); } catch { toast("Couldn't copy", true); } return; }
+  const b = e.target.closest("[data-st]"); if (!b) return;
+  const st = b.dataset.st, card = b.closest(".req"), id = card.dataset.id;
+  if (st !== "Held" && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = st === "Sold" ? "Tap again: mark all sold" : "Tap again to cancel"; return; }
+  card.querySelectorAll("button").forEach(x => x.disabled = true);
+  try {
+    const j = await call({ action: "requestUpdate", id, status: st });
+    if (st === "Held"){ const r = reqs.find(x => x.id === id); if (r) r.status = "Held"; }
+    else reqs = reqs.filter(x => x.id !== id);
+    badge(); drawRequests(); inv = [];
+    if (j.today) showToday(j.today);
+    const warn = j.problems && j.problems.length ? j.problems.join("; ") : "";
+    toast(st === "Sold" ? (warn ? "Sold, but: " + warn : "Marked sold — inventory updated")
+        : st === "Held" ? (warn ? "On hold, but " + warn : "On hold — cards reserved on your site")
+        : "Request cancelled" + (warn ? ": " + warn : " — cards released"), !!warn);
+  } catch (err){ toast("Not saved: " + err.message, true); card.querySelectorAll("button").forEach(x => x.disabled = false); }
+});
+
+/* ---------------- add: identify ---------------- */
+async function identify(){
+  const imgs = photos.slice(0, deckMode() ? 1 : 2).filter(Boolean).map(p => p.data);   // Battle Deck: front only
+  if (!imgs.length) return;
+  const me = ++run; stopCount();
+  $("status").innerHTML = `<span class="spin"></span> Identifying card…`;
+  try {
+    const face = faceWanted(); faceShot = "";
+    const j = await call({ action: "identify", images: imgs, face });
+    if (me !== run) return;
+    if (face && j.face) faceShot = await cropFace(imgs[0], j.face);
+    for (const k of ["Year","Set","Player","Team","Card #","Notes"]){
+      const v = (j.card && j.card[k]) || "";
+      if (v || k !== "Notes"){ $(k).value = v; $(k).classList.toggle("filled", !!v); }
+    }
+    updateSoldLink(); $("ebayInfo").textContent = "";
+    if (/sizzle|highlight|qr code/i.test($("Set").value + " " + $("Notes").value)) Promise.all(vidJobs).then(() => {   // a QR card, but no link found
+      if (me === run && !$("Video").value.trim()) toast("Couldn't read the QR code. Take a closer, straight-on photo of the back (out of the toploader if it glares), or paste the link.", true);
+    });
+    const c = j.confidence || "";
+    $("status").innerHTML = `${c ? `<span class="conf ${esc(c)}">${esc(c)} confidence</span>` : ""} <span>${c === "high" && $("autoAdd").checked && $("Bin").value.trim() ? "" : "Check the fields, then add." + (!photos[1] && c !== "high" && !deckMode() ? " A back photo can help." : "")}</span>${face ? `<span class="facepv" id="facePv"></span>${j.face ? "" : " <span>No face found.</span>"}` : ""}`;
+    showFace();
+    if ($("ebayOn").checked) await lookupPrice(me);
+    if (me !== run) return;
+    if (c === "high" && $("autoAdd").checked){
+      if (!$("Bin").value.trim()) toast("Pick a bin to auto-add", true);
+      else startCount();
+    }
+  } catch (e){
+    if (me === run) $("status").innerHTML = `<span style="color:var(--red)">Couldn't identify: ${esc(e.message)}</span> <span>You can type it in.</span>`;
+  }
+}
+/* ---------------- eBay ---------------- */
+const flatBin = () => flatPriceOf($("Bin").value) != null;   // "A1 - $5" = flat price; "$20+" / "$100 & Up" = priced per card
+function ebayQuery(){
+  const v = k => $(k).value.trim();
+  const grade = (v("Notes").match(/\b(PSA|BGS|SGC|CGC)\s*\d+(\.\d)?\b/i) || [""])[0];
+  return [v("Year"), v("Set"), v("Player"), v("Card #"), grade].filter(Boolean).join(" ");
+}
+function updateSoldLink(){
+  const q = ebayQuery(), a = $("soldLink");
+  a.href = "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q) + "&LH_Sold=1&LH_Complete=1&_sop=13";
+  a.classList.toggle("hide", !$("Player").value.trim() && !$("Card #").value.trim());
+}
+async function lookupPrice(me){
+  const q = ebayQuery(); if (!q) return;
+  $("ebayInfo").innerHTML = `<span class="spin" style="display:inline-block;vertical-align:middle"></span> Checking eBay…`;
+  try {
+    const j = await call({ action: "ebay", query: q, graded: /\b(PSA|BGS|SGC|CGC)\s*\d/i.test($("Notes").value) });
+    if (me !== undefined && me !== run) return;
+    if (!j.count){ $("ebayInfo").textContent = "No matching eBay listings."; return; }
+    $("ebayInfo").innerHTML = `eBay asking: <b>${esc(money(j.median))}</b> median of ${j.count} · typical ${esc(money(j.low))}–${esc(money(j.high))}`;
+    if (!flatBin() && !$("Price").value.trim()){ $("Price").value = j.median.toFixed(2).replace(/\.00$/, ""); $("Price").classList.add("filled"); }
+  } catch (e){ if (me === undefined || me === run) $("ebayInfo").textContent = "eBay: " + e.message; }
+}
+["Year","Set","Player","Card #","Notes"].forEach(k => $(k).addEventListener("input", updateSoldLink));
+$("ebayOn").checked = store.get("ebay") === "1";
+$("ebayOn").onchange = () => store.set("ebay", $("ebayOn").checked ? "1" : "0");
+
+function startCount(){
+  let n = 3; $("countBox").classList.remove("hide"); $("countText").textContent = `Adding in ${n}…`;
+  countT = setInterval(() => { n--; if (n <= 0){ stopCount(); save(); } else $("countText").textContent = `Adding in ${n}…`; }, 1000);
+}
+function stopCount(){ clearInterval(countT); countT = null; $("countBox").classList.add("hide"); }
+$("countStop").onclick = stopCount;
+FIELDS.forEach(k => $(k).addEventListener("input", () => { $(k).classList.remove("filled"); stopCount(); }));
+/* Camera or Gallery: Camera opens the camera straight away; Gallery opens your photos. Remembered. */
+function setSource(src){
+  store.set("src", src);
+  document.querySelectorAll(".src [data-src]").forEach(b => b.setAttribute("aria-checked", b.dataset.src === src));
+  ["cam0", "cam1", "cam2x", "cam3x", "cam2"].forEach(id => { const el = $(id); if (!el) return;
+    if (src === "camera") el.setAttribute("capture", "environment"); else el.removeAttribute("capture"); });
+  document.querySelectorAll(".shot small").forEach((sm, i) => { if (i === 0) sm.textContent = src === "camera" ? "Tap to take a photo" : "Tap to choose a photo"; });
+}
+document.querySelectorAll(".src [data-src]").forEach(b => b.onclick = () => setSource(b.dataset.src));
+setSource(store.get("src") === "gallery" ? "gallery" : "camera");
+$("autoAdd").checked = store.get("auto") === "1";
+$("autoAdd").onchange = () => { store.set("auto", $("autoAdd").checked ? "1" : "0"); if (!$("autoAdd").checked) stopCount(); };
+
+const SHOT_LABEL = ["📷 Front", "📷 Back", "＋ Photo 3", "＋ Photo 4"], SHOT_RETAKE = ["📷 Retake front", "📷 Retake back", "Retake 3", "Retake 4"];
+const camId = i => i < 2 ? "cam" + i : "cam" + i + "x";
+function clearShot(i){
+  photos[i] = null; const s = $("shot" + i); s.classList.remove("has");
+  s.querySelector("img").classList.add("hide"); s.querySelector("b").textContent = SHOT_LABEL[i];
+}
+[0, 1, 2, 3].forEach(i => {
+  const s = $("shot" + i), x = document.createElement("button");
+  x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "Remove photo " + (i + 1));
+  x.onclick = e => { e.preventDefault(); e.stopPropagation(); clearShot(i); };
+  s.appendChild(x);
+  $(camId(i)).addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (await loadShot(i, f) && i < 2) identify();   // only front/back are sent to the AI
+  });
+});
+/* Highlight videos: cards like Upper Deck Sizzle Reel have a QR code that links to a clip (nhl.com/video/…).
+   Read it from the photo and fill in the Video box. Uses the phone's built-in reader when there is one, otherwise jsqr.min.js. */
+const VIDEO_RE = /^https?:\/\/([a-z0-9-]+\.)*(nhl\.com\/([a-z-]+\/)?video\/|youtube\.com\/|youtu\.be\/|vimeo\.com\/|upperdeck\.com\/)\S+$/i;
+let qrLib = null;
+// jsqr.min.js next to this page; if it isn't there (not uploaded), the same file from a public copy.
+const loadQR = () => qrLib ??= new Promise((ok, bad) => {
+  if (window.jsQR) return ok(window.jsQR);
+  const srcs = ["jsqr.min.js", "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"];
+  const next = () => {
+    const src = srcs.shift(); if (!src){ qrLib = null; return bad(new Error("QR reader missing")); }
+    const sc = document.createElement("script"); sc.src = src;
+    sc.onload = () => window.jsQR ? ok(window.jsQR) : next(); sc.onerror = next;
+    document.head.appendChild(sc);
+  };
+  next();
+});
+async function findVideo(file){
+  try {
+    const bmp = await createImageBitmap(file);
+    if ("BarcodeDetector" in window){
+      try { for (const x of await new BarcodeDetector({ formats: ["qr_code"] }).detect(bmp)) if (VIDEO_RE.test(x.rawValue.trim())) return x.rawValue.trim(); } catch {}
+    }
+    const jsQR = await loadQR();
+    // Sharp scans can fail: the card's printed dot pattern confuses the reader, and a slight blur fixes it.
+    // So: whole photo (sharp, then softened), then overlapping windows (a QR code is small on a card back), then extra contrast for glare.
+    const W = bmp.width, H = bmp.height, tries = [];
+    for (const f of ["", "blur(1px)", "blur(2px)"]) for (const max of [1600, 1000]) tries.push({ sx: 0, sy: 0, sw: W, sh: H, max, f });
+    for (const f of ["blur(1px)", ""]) for (const fy of [0, .25, .5]) for (const fx of [0, .25, .5]) tries.push({ sx: W * fx, sy: H * fy, sw: W * .5, sh: H * .5, max: 1000, f });
+    tries.push({ sx: 0, sy: 0, sw: W, sh: H, max: 1600, f: "grayscale(1) contrast(1.8) blur(1px)" }, { sx: 0, sy: 0, sw: W, sh: H, max: 2400, f: "" });
+    for (const t of tries){
+      const k = Math.min(2.5, t.max / Math.max(t.sw, t.sh)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(t.sw * k)); c.height = Math.max(1, Math.round(t.sh * k));
+      const x = c.getContext("2d", { willReadFrequently: true });
+      if (t.f) x.filter = t.f;
+      x.drawImage(bmp, t.sx, t.sy, t.sw, t.sh, 0, 0, c.width, c.height);
+      const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+      if (r && VIDEO_RE.test(r.data.trim())) return r.data.trim();
+    }
+  } catch {}
+  return "";
+}
+let vidJobs = [];   // QR searches running for the current card's photos
+async function loadShot(i, f){
+  try {
+    photos[i] = await shrink(f);
+    const want = photoSet;
+    vidJobs.push(findVideo(f).then(v => { if (v && want === photoSet && !$("Video").value.trim()){ $("Video").value = v; $("Video").classList.add("filled"); toast("▶ Highlight video found on the card"); } }));
+    const s = $("shot" + i); s.classList.add("has"); const im = s.querySelector("img"); im.src = photos[i].url; im.classList.remove("hide");
+    s.querySelector("b").textContent = SHOT_RETAKE[i];
+    return true;
+  } catch { toast("Couldn't open that photo", true); return false; }
+}
+/* Upload several photos at once: they fill Front, Back, Photo 3, Photo 4 in the order picked. */
+$("camAll").addEventListener("change", async e => {
+  const files = [...e.target.files].filter(f => /^image\//.test(f.type)).slice(0, 4); e.target.value = "";
+  if (!files.length) return;
+  resetPhotos();
+  let front = false;
+  for (let i = 0; i < files.length; i++) if (await loadShot(i, files.at(i)) && i < 2) front = true;
+  if (front) identify();
+});
+function resetPhotos(){
+  run++; photoSet++; vidJobs = []; stopCount(); faceShot = "";
+  [0, 1, 2, 3].forEach(clearShot);
+  $("status").innerHTML = "";
+}
+
+/* ---------------- add: form + save ---------------- */
+(() => { const b = $("Bin"); let held = "";
+  b.addEventListener("focus", () => { if (b.value){ held = b.value; b.placeholder = held; b.value = ""; } });
+  b.addEventListener("blur", () => { if (!b.value && held) b.value = held; held = ""; b.placeholder = "A1"; });
+  b.addEventListener("change", () => { held = ""; });
+})();
+document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { $("Qty").value = Math.max(1, (parseInt($("Qty").value) || 1) + +b.dataset.q); });
+$("Bin").value = store.get("bin");
+// MVP Battles game cards (Battle Deck bin) only need the front: the game just needs the player's name
+const isGameDeck = b => false;
+const deckMode = () => isGameDeck($("Bin").value);
+const deckShots = () => { $("shot1").classList.toggle("hide", deckMode()); $("faceRow").classList.toggle("hide", !deckMode()); };
+$("faceOn").checked = store.get("face") === "1"; $("faceOn").onchange = () => store.set("face", $("faceOn").checked ? "1" : "");
+const faceWanted = () => deckMode() && $("faceOn").checked;
+const bFaceWanted = () => isGameDeck($("bBin").value) && $("bFaceOn").checked;
+let faceShot = "";   // the headshot (JPEG data URL) for this card, if any
+// Crop a headshot from the photo the AI saw: its face box, padded for hair and shoulders, in the 5:7 shape of the game's card window
+function cropFace(dataUrl, b){
+  return new Promise(ok => { const im = new Image();
+    im.onload = () => { const W = im.naturalWidth, H = im.naturalHeight;
+      let h = b.h * H * 1.9, w = h * 5 / 7; if (w < b.w * W * 1.6){ w = b.w * W * 1.6; h = w * 7 / 5; }
+      w = Math.min(w, W); h = Math.min(h, H);
+      const x = Math.max(0, Math.min(W - w, (b.x + b.w / 2) * W - w / 2)), y = Math.max(0, Math.min(H - h, (b.y + b.h / 2) * H - h * 0.42));
+      const c = document.createElement("canvas"); c.width = 400; c.height = 560; const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+      g.drawImage(im, x, y, w, h, 0, 0, 400, 560); ok(c.toDataURL("image/jpeg", 0.88)); };
+    im.onerror = () => ok(""); im.src = dataUrl; });
+}
+function showFace(){ const el = $("facePv"); if (!el) return; el.innerHTML = faceShot ? `<img alt="Headshot" src="${faceShot}"><button type="button" id="faceDrop">✕ No face</button>` : ""; }
+$("Bin").addEventListener("change", deckShots); $("Bin").addEventListener("blur", () => setTimeout(deckShots));
+deckShots();
+
+document.addEventListener("click", e => { if (e.target.id === "faceDrop"){ faceShot = ""; showFace(); toast("No headshot for this card"); } });
+let saving = false;
+async function save(){
+  if (saving) return;
+  stopCount();
+  const card = {}; for (const k of FIELDS) card[k] = $(k).value.trim();
+  if (pendingGrade && pendingGradeSet === photoSet) card["Grade check"] = pendingGrade;
+  if (!card.Bin){ toast("Pick a bin first", true); $("Bin").focus(); return; }
+  if (!card.Player && !card["Card #"] && !card.Notes){ toast("Add at least a player or card #", true); return; }
+  card.Qty = String(Math.max(1, parseInt(card.Qty) || 1));
+  card.Price = cleanPrice(card.Price);
+  if (faceShot && deckMode()) card.Face = faceShot;
+  saving = true; $("saveBtn").disabled = true; $("saveBtn").textContent = "Adding…";
+  try {
+    const j = await call({ card, photos: photos.filter((p, i) => p && !(i === 1 && deckMode())).map(p => p.thumb) });   // front first, then back (Battle Deck: no back)
+    toast(j.merged ? `Already in ${card.Bin} — qty now ${j.qty}` : `Added to ${card.Bin}`);
+    const line = document.createElement("div");
+    line.textContent = `${card.Bin} · ${[card.Year, card.Set, card.Player, card["Card #"] && "#" + card["Card #"]].filter(Boolean).join(" ")} ×${card.Qty}`;
+    $("recent").prepend(line); $("recentWrap").classList.remove("hide");
+    store.set("bin", card.Bin);
+    for (const k of ["Year","Set","Player","Team","Card #","Price","Notes","Video"]){ $(k).value = ""; $(k).classList.remove("filled"); }
+    $("Qty").value = 1; resetPhotos(); inv = []; $("ebayInfo").textContent = ""; updateSoldLink();
+    pendingGrade = ""; $("gradeNote").textContent = "AI condition estimate + centering + is it worth grading?";
+  } catch (e){
+    toast("Not saved: " + e.message, true);
+  } finally { saving = false; $("saveBtn").disabled = false; $("saveBtn").textContent = "Add to sheet"; }
+}
+$("saveBtn").onclick = save;
+
+
+/* ---------------- batch: a stack of scanned cards at once ----------------
+   Fronts and backs are paired by file name: Epson FastFoto saves backs as NAME_b.jpg and
+   (optionally) an enhanced front as NAME_a.jpg, which is used when present. Or pair in order. */
+let batch = [], bSeq = 0, bBusy = false;
+const BMAX = 200, BF = ["Player", "Team", "Year", "Set", "Card #", "Price", "Qty", "Notes", "Video"];
+function scaled(file, max, q){
+  return new Promise((ok, bad) => { const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", q)); };
+    im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("Can't open " + file.name)); }; im.src = url; });
+}
+function groupFiles(list, inOrder){
+  const files = [...list].filter(f => /\.(jpe?g|png|webp)$/i.test(f.name) || /^image\/(jpeg|png|webp)$/.test(f.type))
+    .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
+  const skipped = list.length - files.length;
+  if (inOrder){ const out = []; for (let i = 0; i < files.length; i += 2) out.push({ name: files[i].name, front: files[i], back: files[i + 1] || null }); return { cards: out, skipped }; }
+  const m = new Map();
+  for (const f of files){
+    const n = f.name.replace(/\.[^.]+$/, ""), k = (f.webkitRelativePath || "").replace(/[^/]*$/, ""), hit = n.match(/^(.*)_([ab])$/i);
+    const base = k + (hit ? hit[1] : n), side = hit ? hit[2].toLowerCase() : "";
+    const g = m.get(base) || { name: hit ? hit[1] : n }; g[side || "o"] = f; m.set(base, g);
+  }
+  return { cards: [...m.values()].filter(g => g.a || g.o).map(g => ({ name: g.name, front: g.a || g.o, back: g.b || null })), skipped };
+}
+function addFiles(list){
+  if (bBusy) return toast("Wait for the current run to finish", true);
+  const { cards, skipped } = groupFiles(list, $("bOrder").checked);
+  const room = BMAX - batch.length, take = cards.slice(0, Math.max(0, room));
+  const added = take.map(c => ({ id: ++bSeq, ...c, prev: URL.createObjectURL(c.front), prevB: c.back ? URL.createObjectURL(c.back) : "", f: { Qty: "1" }, st: "new" }));
+  batch.push(...added);
+  drawBatch(); bVideos(added);
+  const extra = cards.length - take.length;
+  toast(`${take.length} card${take.length === 1 ? "" : "s"} added to the list` + (extra > 0 ? ` (${extra} left out: ${BMAX} at a time)` : "") + (skipped ? ` · ${skipped} non-picture file${skipped === 1 ? "" : "s"} skipped` : ""), extra > 0);
+}
+const allPrice = () => cleanPrice($("bPrice").value);
+$("bPrice").addEventListener("input", () => {
+  const ph = allPrice() ? `$${allPrice()} (all)` : "Price $";
+  document.querySelectorAll('#bList [data-k="Price"]').forEach(i => i.placeholder = ph);
+});
+$("bFiles").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("bFolder").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("bBin").value = store.get("bin") || "";
+const bFaceShow = () => $("bFaceRow").classList.toggle("hide", !isGameDeck($("bBin").value));
+$("bFaceOn").checked = store.get("face") === "1"; $("bFaceOn").onchange = () => store.set("face", $("bFaceOn").checked ? "1" : "");
+$("bBin").addEventListener("change", bFaceShow); $("bBin").addEventListener("blur", () => setTimeout(bFaceShow)); bFaceShow();
+$("bBin").addEventListener("focus", () => { const v = $("bBin").value; if (v){ $("bBin").dataset.was = v; $("bBin").value = ""; } });
+$("bBin").addEventListener("blur", () => { if (!$("bBin").value && $("bBin").dataset.was) $("bBin").value = $("bBin").dataset.was; });
+/* Duplicates: cards that match on player, year, set, card # (ignoring case, spaces and #) and on parallel words or
+   serial numbers in the notes (so a base card and its /99 aren't merged) count as one card with a higher Qty. */
+const norm = v => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const TAGS = /\/\s*\d+|\b(auto(graph)?|patch|jersey|relic|refractor|parallel|prizm|gold|silver|red|blue|green|orange|purple|black|pink|exclusives?|high gloss|clear cut|ssp|sp|variation|short print)\b/gi;
+function cardKey(f){
+  const num = norm(f["Card #"]).replace(/^0+/, "");
+  if (!norm(f.Player) && !num) return "";
+  const tags = (String(f.Notes || "").match(TAGS) || []).map(t => t.toLowerCase().replace(/\s+/g, "")).sort().join(",");
+  return [norm(f.Player), norm(f.Year), norm(f.Set), num, tags].join("|");
+}
+function updateDupes(){
+  const first = new Map();
+  for (const r of batch){
+    r.dupOf = 0;
+    if (r.st !== "ready" && !(r.st === "error" && r.stage === "save")) continue;
+    const k = cardKey(r.f); if (!k || r.notDup) continue;
+    if (first.has(k)) r.dupOf = first.get(k); else first.set(k, r.id);
+  }
+  batch.forEach(drawStatus); bSummary();
+}
+const nameOf = id => (batch.find(x => x.id === id) || {}).name || "another card";
+function statusHTML(r){
+  if (r.dupOf) return `<span class="bdup">Duplicate of ${esc(nameOf(r.dupOf))} — adds +${Math.max(1, parseInt(r.f.Qty) || 1)} to its Qty</span><button type="button" class="bnd">Not a duplicate</button>`;
+  const extra = batch.filter(x => x.dupOf === r.id).length;
+  return statusText(r) + (extra && r.st !== "saved" ? `<span class="bdup">+${extra} duplicate${extra === 1 ? "" : "s"}</span>` : "");
+}
+function drawStatus(r){ const row = document.querySelector(`.brow[data-id="${r.id}"]`); if (!row) return; row.classList.toggle("dup", !!r.dupOf); const el = row.querySelector(".bst"); if (el) el.innerHTML = statusHTML(r); }
+function statusText(r){
+  return r.st === "new" ? `<span>Not read yet</span>`
+    : r.st === "reading" ? `<span class="spin"></span> <span>Reading…</span>`
+    : r.st === "saving" ? `<span class="spin"></span> <span>Saving…</span>`
+    : r.st === "saved" ? `<span class="bok">✓ ${r.counted ? `Counted with ${esc(r.counted)}` : r.merged ? `Already there — qty now ${esc(r.merged)}` : "Added"}</span>`
+    : r.st === "error" ? `<span class="berr">${esc(r.err)}</span>`
+    : `${r.conf ? `<span class="conf ${esc(r.conf)}">${esc(r.conf)}</span>` : ""}<span>Ready to save</span>`;
+}
+/* ---------------- flatbed: cut several cards out of one scan ----------------
+   Works out the background colour from the scan's edges, marks everything that differs from it, groups
+   the marks into card-sized boxes and crops each box from the full-size scan. Backs are matched to fronts
+   by position (same spot, or mirrored left↔right if the whole group was flipped). */
+async function findCards(file){
+  const full = await createImageBitmap(file);
+  const W = full.width, H = full.height, k = Math.min(1, 900 / Math.max(W, H));
+  const w = Math.round(W * k), h = Math.round(H * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(full, 0, 0, w, h);
+  const px = x.getImageData(0, 0, w, h).data;
+  // background = median colour of a thin ring around the edge
+  const ring = [], m = Math.max(2, Math.round(Math.min(w, h) * 0.015));
+  for (let yy = 0; yy < h; yy += 2) for (let xx = 0; xx < w; xx += 2) if (xx < m || yy < m || xx >= w - m || yy >= h - m){ const i = (yy * w + xx) * 4; ring.push([px[i], px[i + 1], px[i + 2]]); }
+  const med = ch => { const a = ring.map(p => p[ch]).sort((p, q) => p - q); return a[a.length >> 1]; };
+  const bg = [med(0), med(1), med(2)];
+  // foreground blocks (4×4 px)
+  const B = 4, gw = Math.ceil(w / B), gh = Math.ceil(h / B), on = new Uint8Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++){
+    let hit = 0, n = 0;
+    for (let yy = gy * B; yy < Math.min(h, gy * B + B); yy++) for (let xx = gx * B; xx < Math.min(w, gx * B + B); xx++){
+      const i = (yy * w + xx) * 4; n++;
+      if (Math.max(Math.abs(px[i] - bg[0]), Math.abs(px[i + 1] - bg[1]), Math.abs(px[i + 2] - bg[2])) > 42) hit++;
+    }
+    on[gy * gw + gx] = hit / n > 0.35 ? 1 : 0;
+  }
+  // connected groups → boxes
+  const seen = new Uint8Array(gw * gh); let boxes = [];
+  for (let s = 0; s < on.length; s++){
+    if (!on[s] || seen[s]) continue;
+    let x0 = gw, y0 = gh, x1 = 0, y1 = 0, cnt = 0; const st = [s]; seen[s] = 1;
+    while (st.length){ const p = st.pop(), py = (p / gw) | 0, pxx = p % gw; cnt++;
+      if (pxx < x0) x0 = pxx; if (pxx > x1) x1 = pxx; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]){
+        const nx = pxx + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const q = ny * gw + nx; if (on[q] && !seen[q]){ seen[q] = 1; st.push(q); } } }
+    boxes.push({ x0, y0, x1, y1, cnt });
+  }
+  // merge pieces of the same card (boxes that touch or nearly touch)
+  for (let changed = true; changed;){
+    changed = false;
+    for (let i = 0; i < boxes.length && !changed; i++) for (let j = i + 1; j < boxes.length && !changed; j++){
+      const a = boxes[i], b = boxes[j], g = 2;
+      if (a.x0 - g <= b.x1 && b.x0 - g <= a.x1 && a.y0 - g <= b.y1 && b.y0 - g <= a.y1){
+        boxes[i] = { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), cnt: a.cnt + b.cnt };
+        boxes.splice(j, 1); changed = true; }
+    }
+  }
+  const area = gw * gh;
+  boxes = boxes.filter(b => { const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1, r = bw / bh;
+    return bw * bh > area * 0.012 && bw > gw * 0.05 && bh > gh * 0.05 && r > 0.42 && r < 2.4; });
+  // reading order: rows top to bottom, left to right within a row
+  boxes.sort((a, b) => a.y0 - b.y0);
+  const rows = []; for (const b of boxes){ const r = rows.find(r => Math.abs(r.cy - (b.y0 + b.y1) / 2) < (b.y1 - b.y0) / 2); r ? r.list.push(b) : rows.push({ cy: (b.y0 + b.y1) / 2, list: [b] }); }
+  boxes = rows.flatMap(r => r.list.sort((a, b) => a.x0 - b.x0));
+  // back to full-size pixels, with a hair of padding
+  const f = 1 / k, pad = B * f;
+  return { full, W, H, boxes: boxes.slice(0, 24).map(b => {
+    const sx = Math.max(0, b.x0 * B * f - pad), sy = Math.max(0, b.y0 * B * f - pad);
+    const ex = Math.min(W, (b.x1 + 1) * B * f + pad), ey = Math.min(H, (b.y1 + 1) * B * f + pad);
+    return { sx, sy, sw: ex - sx, sh: ey - sy, cx: (sx + ex) / 2 / W, cy: (sy + ey) / 2 / H };
+  }) };
+}
+function cropBlob(full, b){
+  const k = Math.min(1, 1800 / Math.max(b.sw, b.sh)), c = document.createElement("canvas");
+  c.width = Math.round(b.sw * k); c.height = Math.round(b.sh * k);
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(full, b.sx, b.sy, b.sw, b.sh, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
+}
+function matchBacks(fronts, backs){
+  // try "same spot" and "mirrored left↔right"; keep whichever fits better
+  const cost = mirror => { const used = new Set(), pairs = []; let tot = 0;
+    for (const f of fronts){ let best = -1, bd = Infinity;
+      backs.forEach((b, j) => { if (used.has(j)) return; const d = Math.hypot((mirror ? 1 - b.cx : b.cx) - f.cx, b.cy - f.cy); if (d < bd){ bd = d; best = j; } });
+      if (best >= 0 && bd < 0.2){ used.add(best); pairs.push(best); tot += bd; } else { pairs.push(-1); tot += 0.5; } }
+    return { pairs, tot }; };
+  const a = cost(false), b = cost(true);
+  return (b.tot < a.tot ? b : a).pairs;
+}
+/* AI version: Claude finds each card on the scans and matches the backs (by what's printed on them and by position);
+   then each box is tightened to the card's real edges here, so the crops are clean. */
+async function scanOf(file){ const full = await createImageBitmap(file); return { full, W: full.width, H: full.height }; }
+function jpegOf(scan, max){
+  const k = Math.min(1, max / Math.max(scan.W, scan.H)), c = document.createElement("canvas");
+  c.width = Math.round(scan.W * k); c.height = Math.round(scan.H * k);
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(scan.full, 0, 0, c.width, c.height);
+  return { data: c.toDataURL("image/jpeg", 0.85), w: c.width, h: c.height, k };
+}
+function bgOf(scan){
+  const k = Math.min(1, 300 / Math.max(scan.W, scan.H)), w = Math.round(scan.W * k), h = Math.round(scan.H * k), c = document.createElement("canvas");
+  c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(scan.full, 0, 0, w, h);
+  const px = x.getImageData(0, 0, w, h).data, ring = [], m = Math.max(2, Math.round(Math.min(w, h) * 0.02));
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (xx < m || yy < m || xx >= w - m || yy >= h - m){ const i = (yy * w + xx) * 4; ring.push([px[i], px[i + 1], px[i + 2]]); }
+  return [0, 1, 2].map(ch => { const a = ring.map(p => p[ch]).sort((p, q) => p - q); return a[a.length >> 1]; });
+}
+function refine(scan, b, bg){
+  // On a light background (lid closed) white card borders blend in, so trust the AI's box as is.
+  if (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2] > 150){ const p = Math.min(b.sw, b.sh) * 0.01; return { sx: Math.max(0, b.sx - p), sy: Math.max(0, b.sy - p), sw: Math.min(scan.W, b.sw + 2 * p), sh: Math.min(scan.H, b.sh + 2 * p) }; }
+  const ex = 0.06, x0 = Math.max(0, b.sx - b.sw * ex), y0 = Math.max(0, b.sy - b.sh * ex);
+  const x1 = Math.min(scan.W, b.sx + b.sw * (1 + ex)), y1 = Math.min(scan.H, b.sy + b.sh * (1 + ex));
+  const rw = x1 - x0, rh = y1 - y0, k = Math.min(1, 500 / Math.max(rw, rh)), cw = Math.max(1, Math.round(rw * k)), ch = Math.max(1, Math.round(rh * k));
+  const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(scan.full, x0, y0, rw, rh, 0, 0, cw, ch);
+  const px = x.getImageData(0, 0, cw, ch).data, col = new Float32Array(cw), row = new Float32Array(ch);
+  for (let yy = 0; yy < ch; yy++) for (let xx = 0; xx < cw; xx++){ const i = (yy * cw + xx) * 4;
+    if (Math.max(Math.abs(px[i] - bg[0]), Math.abs(px[i + 1] - bg[1]), Math.abs(px[i + 2] - bg[2])) > 42){ col[xx]++; row[yy]++; } }
+  // the run of "card" columns/rows that contains the middle (so a neighbour's edge isn't included)
+  const run = (arr, n, len) => { const mid = len >> 1; if (arr[mid] / n < 0.25) return null; let a = mid, z = mid;
+    while (a > 0 && arr[a - 1] / n >= 0.25) a--; while (z < len - 1 && arr[z + 1] / n >= 0.25) z++; return [a, z]; };
+  const cx = run(col, ch, cw), cy = run(row, cw, ch);
+  const pad = (bx) => { const p = Math.min(bx.sw, bx.sh) * 0.006; return { sx: Math.max(0, bx.sx - p), sy: Math.max(0, bx.sy - p), sw: Math.min(scan.W, bx.sw + 2 * p), sh: Math.min(scan.H, bx.sh + 2 * p) }; };
+  if (!cx || !cy) return pad(b);
+  const nb = { sx: x0 + cx[0] / k, sy: y0 + cy[0] / k, sw: (cx[1] - cx[0] + 1) / k, sh: (cy[1] - cy[0] + 1) / k };
+  // trust the tightened box only if it's close to what the AI saw
+  if (nb.sw < b.sw * 0.85 || nb.sh < b.sh * 0.85 || nb.sw > b.sw * 1.15 || nb.sh > b.sh * 1.15) return pad(b);
+  return pad(nb);
+}
+async function aiCut(frontFile, backFile){
+  const F = await scanOf(frontFile), Bk = backFile ? await scanOf(backFile) : null;
+  const a = jpegOf(F, 1568), b = Bk ? jpegOf(Bk, 1568) : null;
+  const j = await call({ action: "cutcards", fronts: a.data, fw: a.w, fh: a.h, backs: b ? b.data : "", bw: b ? b.w : 0, bh: b ? b.h : 0 });
+  const toFull = (q, kk) => ({ sx: q[0] / kk, sy: q[1] / kk, sw: (q[2] - q[0]) / kk, sh: (q[3] - q[1]) / kk });
+  const bgF = bgOf(F), bgB = Bk ? bgOf(Bk) : null;
+  return { F, Bk, cards: (j.cards || []).map(c => ({ f: refine(F, toFull(c.front, a.k), bgF), b: c.back && Bk ? refine(Bk, toFull(c.back, b.k), bgB) : null, label: c.label || "" })) };
+}
+const fPick = { front: null, back: null };
+function fShow(){
+  $("fState").textContent = fPick.front ? `Fronts: ${fPick.front.name}` + (fPick.back ? ` · Backs: ${fPick.back.name}` : " · no backs scan (optional)") : "No scans picked yet. The backs scan is optional.";
+  $("fGo").disabled = !fPick.front || bBusy; $("fSwap").classList.toggle("hide", !(fPick.front && fPick.back));
+}
+$("fBoth").onchange = e => {
+  const files = [...e.target.files].sort((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  e.target.value = "";
+  if (!files.length) return;
+  fPick.front = files[0]; fPick.back = files[1] || null; fShow();
+  if (files.length > 2) toast(`Picked the 2 oldest of ${files.length} scans. Pick just one pair at a time.`, true);
+  else if (files.length === 2) toast("Fronts: " + files[0].name + " · Backs: " + files[1].name + ". If that's backwards, tap ⇅ Swap.");
+};
+$("fSwap").onclick = () => { if (!fPick.front || !fPick.back) return; [fPick.front, fPick.back] = [fPick.back, fPick.front]; fShow(); };
+$("fFront").onchange = e => { fPick.front = e.target.files[0] || null; e.target.value = ""; fShow(); };
+$("fBack").onchange = e => { fPick.back = e.target.files[0] || null; e.target.value = ""; fShow(); };
+$("fAI").checked = store.get("flatAI", "1") === "1";
+$("fAI").onchange = () => store.set("flatAI", $("fAI").checked ? "1" : "0");
+$("fGo").onclick = async () => {
+  if (!fPick.front || bBusy) return;
+  const go = $("fGo"); go.disabled = true;
+  const base = fPick.front.name.replace(/\.[^.]+$/, ""), room = BMAX - batch.length;
+  try {
+    let list = null, usedAI = false, why = "";
+    if ($("fAI").checked){
+      go.textContent = "🤖 AI is finding the cards…";
+      try { const r = await aiCut(fPick.front, fPick.back); if (r.cards.length){ list = r; usedAI = true; } else why = "AI found no cards"; }
+      catch (err){ why = err.message; }
+    }
+    if (!list){
+      go.textContent = "Finding cards…";
+      const F = await findCards(fPick.front), Bk = fPick.back ? await findCards(fPick.back) : null;
+      const pairs = Bk ? matchBacks(F.boxes, Bk.boxes) : F.boxes.map(() => -1);
+      list = { F, Bk, cards: F.boxes.map((f, i) => ({ f, b: pairs[i] >= 0 ? Bk.boxes[pairs[i]] : null, label: "" })) };
+    }
+    if (!list.cards.length){ toast("Couldn't find cards on that scan. Use a dark background and leave space between cards.", true); return; }
+    go.textContent = "Cutting out…";
+    const rows = [];
+    for (const [i, c] of list.cards.slice(0, room).entries()){
+      const front = await cropBlob(list.F.full, c.f), back = c.b ? await cropBlob(list.Bk.full, c.b) : null;
+      rows.push({ id: ++bSeq, name: `${base} · card ${i + 1}${c.label ? " (" + c.label + ")" : ""}`, front, back, prev: URL.createObjectURL(front), prevB: back ? URL.createObjectURL(back) : "", f: { Qty: "1" }, st: "new" });
+    }
+    batch.push(...rows); drawBatch(); bVideos(rows);
+    const nb = rows.filter(r => r.back).length;
+    toast((usedAI ? "🤖 " : "") + `Cut out ${rows.length} card${rows.length === 1 ? "" : "s"}` + (list.Bk ? ` · ${nb} back${nb === 1 ? "" : "s"} matched` : "") +
+      (why ? ` (AI didn't work: ${why} — used the quick finder)` : "") + ". Check them, then Read all with AI.", !!why || (!!list.Bk && nb < rows.length));
+    fPick.front = fPick.back = null;
+  } catch (err){ toast("Couldn't open that scan: " + err.message, true); }
+  finally { go.textContent = "✂️ Cut out the cards"; fShow(); }
+};
+/* Look for highlight-video QR codes on the new cards, one at a time (backs first). */
+let bvQueue = Promise.resolve();
+function bVideos(rows){
+  for (const r of rows) bvQueue = bvQueue.then(async () => {
+    if (!batch.includes(r) || r.f.Video) return;
+    const v = (r.back && await findVideo(r.back)) || await findVideo(r.front);
+    if (v && batch.includes(r) && !r.f.Video){ r.f.Video = v; if (r.st !== "saving" && r.st !== "saved") drawRow(r); }
+  });
+}
+function rowHTML(r){
+  const st = statusHTML(r);
+  const inp = (k, ph, w, mode) => `<input data-k="${esc(k)}" aria-label="${esc(k)}" placeholder="${esc(ph)}"${w ? ` class="w"` : ""}${mode ? ` inputmode="${mode}"` : ""} value="${esc(r.f[k] || "")}">`;
+  return `<div class="pics"><img alt="Front" src="${esc(r.prev)}">${r.prevB ? `<img class="bk" alt="Back" src="${esc(r.prevB)}">` : ""}</div>
+    <div class="bf">${inp("Player", "Player", 1)}${inp("Team", "Team", 1)}${inp("Year", "Year", 0, "numeric")}${inp("Card #", "Card #")}${inp("Set", "Set", 1)}${inp("Price", allPrice() ? `$${allPrice()} (all)` : "Price $", 0, "decimal")}${inp("Qty", "Qty", 0, "numeric")}${inp("Notes", "Notes (RC, /99…)", 1)}${r.f.Video ? inp("Video", "Video link", 1) : ""}<div class="fn w">${esc(r.name)}${r.back && !isGameDeck($("bBin").value) ? " + back" : ""}${r.f.Video ? " · ▶ highlight video" : ""}${r.face ? ` · headshot <img class="bfacepv" alt="" src="${r.face}">` : ""}</div></div>
+    <div class="bst">${st}</div>${r.st === "saved" || r.st === "saving" || r.st === "reading" ? "" : `<button type="button" class="bx" aria-label="Remove this card">×</button>`}`;
+}
+function drawRow(r){ const el = document.querySelector(`.brow[data-id="${r.id}"]`); if (!el) return drawBatch(); el.className = "brow" + (r.st === "saved" ? " saved" : "") + (r.dupOf ? " dup" : ""); el.innerHTML = rowHTML(r); bSummary(); }
+function drawBatch(){
+  $("bList").innerHTML = batch.map(r => `<div class="brow${r.st === "saved" ? " saved" : ""}" data-id="${r.id}">${rowHTML(r)}</div>`).join("");
+  bSummary();
+}
+function bSummary(){
+  const n = s => batch.filter(r => r.st === s).length, toRead = batch.filter(r => r.st === "new" || (r.st === "error" && r.stage === "read")).length;
+  const toSave = batch.filter(r => r.st === "ready" || (r.st === "error" && r.stage === "save")).length;
+  $("bBar").classList.toggle("hide", !batch.length);
+  const dups = batch.filter(r => r.dupOf).length;
+  $("bSum").textContent = `${batch.length} card${batch.length === 1 ? "" : "s"} · ${n("ready") - dups} ready` + (dups ? ` · ${dups} duplicate${dups === 1 ? "" : "s"} (+qty)` : "") + ` · ${n("saved")} saved` + (n("error") ? ` · ${n("error")} need a look` : "");
+  if (!bBusy){
+    const rb = $("bRead"); rb.disabled = !toRead; delete rb.dataset.sure; rb.textContent = toRead ? `🤖 Read ${toRead} with AI` : "🤖 All read";
+    const sb = $("bSave"); sb.disabled = !toSave; sb.textContent = toSave ? `Save ${toSave}` : "Save all";
+  }
+  $("bClear").disabled = bBusy || !n("saved"); $("bWipe").disabled = bBusy || !batch.length;
+}
+$("bList").addEventListener("input", e => {
+  const i = e.target.closest("[data-k]"); if (!i) return; const r = batch.find(x => x.id === +i.closest(".brow").dataset.id); if (!r) return;
+  r.f[i.dataset.k] = i.value;
+  if (r.st === "new" || r.st === "error"){ r.st = "ready"; r.conf = ""; }
+  updateDupes();
+});
+$("bList").addEventListener("click", e => {
+  const nd = e.target.closest(".bnd");
+  if (nd){ const r = batch.find(x => x.id === +nd.closest(".brow").dataset.id); if (r){ r.notDup = true; updateDupes(); } return; }
+  if (!e.target.closest(".bx")) return; const el = e.target.closest(".brow"), r = batch.find(x => x.id === +el.dataset.id);
+  if (r){ URL.revokeObjectURL(r.prev); if (r.prevB) URL.revokeObjectURL(r.prevB); batch = batch.filter(x => x !== r); el.remove(); updateDupes(); }
+});
+$("bWipe").onclick = () => {
+  const b = $("bWipe"), unsaved = batch.filter(r => r.st !== "saved").length;
+  if (bBusy || !batch.length) return;
+  if (unsaved && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = `Tap again: remove ${batch.length}`; setTimeout(() => { delete b.dataset.sure; b.textContent = "Clear all"; }, 4000); return; }
+  delete b.dataset.sure; b.textContent = "Clear all";
+  batch.forEach(r => { URL.revokeObjectURL(r.prev); if (r.prevB) URL.revokeObjectURL(r.prevB); });
+  batch = []; fPick.front = fPick.back = null; fShow(); drawBatch();
+  toast("Cleared — pick new pictures or scans");
+};
+$("bClear").onclick = () => { batch.filter(r => r.st === "saved").forEach(r => { URL.revokeObjectURL(r.prev); if (r.prevB) URL.revokeObjectURL(r.prevB); }); batch = batch.filter(r => r.st !== "saved"); drawBatch(); };
+async function bReadOne(r){
+  r.st = "reading"; drawRow(r);
+  try {
+    const imgs = [await scaled(r.front, 1200, 0.85)]; if (r.back && !isGameDeck($("bBin").value)) imgs.push(await scaled(r.back, 1200, 0.85));
+    const face = bFaceWanted();
+    const j = await call({ action: "identify", images: imgs, face });
+    for (const k of ["Year", "Set", "Player", "Team", "Card #", "Notes"]) if (!r.f[k]) r.f[k] = (j.card && j.card[k]) || "";
+    r.face = face && j.face ? await cropFace(imgs[0], j.face) : "";
+    r.conf = j.confidence || ""; r.st = "ready";
+  } catch (e){ r.st = "error"; r.stage = "read"; r.err = "Couldn't read: " + e.message + " — type it in, or read again"; }
+  drawRow(r); updateDupes();
+}
+$("bRead").onclick = async () => {
+  const b = $("bRead"), todo = batch.filter(r => r.st === "new" || (r.st === "error" && r.stage === "read"));
+  if (!todo.length || bBusy) return;
+  if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = `Tap again: ${todo.length} AI read${todo.length === 1 ? "" : "s"}`; return; }
+  bBusy = true; b.disabled = true; $("bSave").disabled = true; $("bClear").disabled = true;
+  let i = 0, done = 0;
+  const work = async () => { while (i < todo.length){ const r = todo[i++]; await bReadOne(r); b.textContent = `Reading… ${++done} of ${todo.length}`; } };
+  await Promise.all([work(), work(), work()]);            // 3 at a time
+  bBusy = false; bSummary();
+  const bad = todo.filter(r => r.st === "error").length;
+  toast(bad ? `Read ${todo.length - bad}; ${bad} couldn't be read` : `All ${todo.length} read — check them, then save`, !!bad);
+};
+$("bSave").onclick = async () => {
+  if (bBusy) return;
+  const bin = $("bBin").value.trim(); if (!bin){ toast("Pick a bin for these cards first", true); $("bBin").focus(); return; }
+  updateDupes();
+  const todo = batch.filter(r => (r.st === "ready" || (r.st === "error" && r.stage === "save")) && !r.dupOf);
+  bBusy = true; $("bSave").disabled = true; $("bRead").disabled = true; $("bClear").disabled = true;
+  $("bSave").textContent = "Checking for cards already in the bin…";
+  let have = []; try { have = (await fetchSheet()).filter(x => norm(x.Bin) === norm(bin)); } catch {}
+  batch.filter(x => x.st === "saved" && x.savedCard && norm(x.savedCard.Bin) === norm(bin)).forEach(x => have.push(x.savedCard));
+  let done = 0, bad = 0;
+  for (const r of todo){
+    $("bSave").textContent = `Saving… ${done + bad + 1} of ${todo.length}`;
+    const card = { Bin: bin }; for (const k of BF) card[k] = String(r.f[k] || "").trim();
+    if (!card.Player && !card["Card #"] && !card.Notes){ r.st = "error"; r.stage = "save"; r.err = "Needs at least a player or card #"; bad++; drawRow(r); continue; }
+    const dups = batch.filter(x => x.dupOf === r.id);
+    card.Qty = String(Math.max(1, parseInt(card.Qty) || 1) + dups.reduce((a, d) => a + Math.max(1, parseInt(d.f.Qty) || 1), 0)); card.Price = cleanPrice(card.Price) || allPrice();
+    const k = cardKey(card), ex = k && have.find(x => cardKey(x) === k);
+    if (ex) for (const f of ["Year", "Set", "Player", "Card #"]) card[f] = String(ex[f] || "");   // spelled like the card already in the bin, so its Qty goes up
+    r.st = "saving"; drawRow(r);
+    try {
+      const ph = [await scaled(r.front, 1600, 0.9)]; if (r.back && !isGameDeck($("bBin").value)) ph.push(await scaled(r.back, 1600, 0.9));
+      if (r.face && isGameDeck($("bBin").value)) card.Face = r.face;
+      const j = await call({ card, photos: ph });
+      r.st = "saved"; r.merged = j.merged ? String(j.qty) : ""; r.savedCard = card; done++; have.push(card);
+      dups.forEach(d => { d.st = "saved"; d.counted = r.name; d.dupOf = 0; drawRow(d); });
+    } catch (e){ r.st = "error"; r.stage = "save"; r.err = "Not saved: " + e.message + " — tap Save to retry"; bad++; }
+    drawRow(r);
+  }
+  store.set("bin", bin); inv = [];
+  bBusy = false; bSummary();
+  const left = batch.filter(r => r.st === "error" || r.st === "new").length;
+  const merged = todo.reduce((a, r) => a + batch.filter(x => x.counted === r.name && x.st === "saved").length, 0);
+  toast((left ? `Saved ${done} to ${bin}; ${left} still need a look` : `All ${done} saved to ${bin}`) + (merged ? ` (${merged} duplicate${merged === 1 ? "" : "s"} added to the quantity)` : ""), !!left);
+};
+window.addEventListener("beforeunload", e => { if (batch.some(r => r.st === "ready" || r.st === "reading" || r.st === "saving")){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------------- inventory (read-only sheet) ---------------- */
+function parseCSV(t){
+  const rows = [[]]; let f = "", q = false;
+  for (let i = 0; i < t.length; i++){
+    const c = t[i];
+    if (q){ if (c === '"' && t[i+1] === '"'){ f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { rows.at(-1).push(f); f = ""; }
+    else if (c === "\n") { rows.at(-1).push(f); f = ""; rows.push([]); }
+    else if (c !== "\r") f += c;
+  }
+  rows.at(-1).push(f); return rows;
+}
+// MVP Battles: these go to the game's own tabs (Battle Deck / Prizes), not your inventory. Needs the v8.13 script.
+const GAME_BINS = [];
+async function fetchSheet(){
+  const j = await call({ action: "list" });
+  const head = (j.head || []).map(h => String(h).trim());
+  return (j.rows || []).map(r => Object.fromEntries(head.map((h, i) => [h, String(r[i] ?? "").trim()])));
+}
+async function loadBins(){
+  if (!store.get("url")) return;
+  try {
+    $("binList").innerHTML = "";
+    const rows = await fetchSheet();
+    [...new Set(rows.map(r => r.Bin).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).concat(GAME_BINS)
+      .forEach(b => { const o = document.createElement("option"); o.value = b; $("binList").appendChild(o); });
+  } catch {}
+}
+loadBins();
+
+/* ---------------- sold ---------------- */
+async function loadInventory(){
+  if (inv.length) return renderRes();
+  $("sStatus").innerHTML = `<span class="spin"></span> Loading inventory…`;
+  try {
+    inv = (await fetchSheet()).filter(r => r.Bin && (r.Player || r["Card #"] || r.Notes) && r.Qty !== "0");
+    $("sStatus").textContent = "";
+  } catch { $("sStatus").textContent = "Couldn't load inventory."; }
+  renderRes();
+}
+async function loadToday(){
+  try { const j = await call({ action: "today" }); showToday(j.today); } catch {}
+}
+function showToday(t){ if (!t) return; $("tCards").textContent = t.cards; $("tMoney").textContent = money(t.total); }
+
+function renderRes(hint){
+  const q = (hint ?? $("sq").value).trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const list = (words.length ? inv.filter(r => { const s = [r.Player, r.Set, r.Year, r["Card #"], r.Notes, r.Bin].join(" ").toLowerCase(); return words.every(w => s.includes(w)); }) : inv)
+    .slice().sort((a, b) => (a.Player || "").localeCompare(b.Player || "")).slice(0, 60);
+  $("res").innerHTML = list.length ? list.map(r => {
+    const i = inv.indexOf(r), first = String(r.Photo || "").split(/\s+/)[0], img = /^https:\/\/drive\.google\.com\//.test(first) ? `<img alt="" loading="lazy" src="${esc(first)}">` : `<img alt="">`;
+    return `<li><button type="button" data-i="${i}">${img}<span class="t"><b>${esc(r.Player || r.Notes || "Card")}</b><span>${esc([r.Set, r["Card #"] && "#" + r["Card #"], r.Year].filter(Boolean).join(" · "))}<br>${esc(r.Bin)}</span></span><span class="q">×${esc(r.Qty || "1")}</span></button></li>`;
+  }).join("") : `<li style="padding:16px;color:var(--mute)">${inv.length ? "No cards match." : "No cards in inventory yet."}</li>`;
+}
+$("sq").addEventListener("input", () => renderRes());
+$("res").addEventListener("click", e => {
+  const b = e.target.closest("[data-i]"); if (!b) return;
+  selling = inv[+b.dataset.i]; if (!selling) return;
+  $("sellTitle").textContent = selling.Player || selling.Notes || "Card";
+  $("sellSub").textContent = [selling.Set, selling["Card #"] && "#" + selling["Card #"], selling.Year, selling.Bin, `${selling.Qty || 1} in stock`].filter(Boolean).join(" · ");
+  $("sellQty").value = 1; $("sellPrice").value = cleanPrice(selling.Price) || binPrice(selling.Bin);
+  $("sellOv").classList.remove("hide");
+});
+document.querySelectorAll("[data-sq]").forEach(b => b.onclick = () => {
+  const max = parseInt(selling?.Qty) || 1;
+  $("sellQty").value = Math.min(max, Math.max(1, (parseInt($("sellQty").value) || 1) + +b.dataset.sq));
+});
+$("sellCancel").onclick = () => $("sellOv").classList.add("hide");
+/* ---------------- AI grade check: an estimate for your own decisions (which cards to send in), never for listings ----------------
+   Centering is measured by code from the borders; the AI reads corners, edges and surface from the photos and corner close-ups. */
+const GRADING_COST = 25;   // what grading one card costs you all-in (PSA fee + shipping), for "Worth grading?"
+/* Centering: find the card's border on each side of a straight-on scan or photo (code, not AI).
+   Going in from each side, a column (or row) is "solid" when its colour stays the same along the middle of the card:
+   a printed border, a coloured frame, a scanner lid or a table. Artwork isn't solid.
+   From where the artwork starts, walk back out collecting solid stretches (skipping thin printed lines). The outermost
+   stretch is background if it touches the picture's edge and matches the picture's corners; the card border is the
+   outermost stretch left (a coloured frame inside a white border counts as design, like graders measure it). */
+function measureCentering(img){
+  const S = Math.min(1, 1000 / Math.max(img.width, img.height)), W = Math.round(img.width * S), H = Math.round(img.height * S);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+  const px = x.getImageData(0, 0, W, H).data;
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  // background colour: the very corners of the picture (outside a card's rounded corners)
+  const cp = Math.max(2, Math.round(Math.min(W, H) * .006)), corners = [];
+  for (const [cx, cy] of [[0, 0], [W - cp, 0], [0, H - cp], [W - cp, H - cp]]){ let r = 0, g = 0, b = 0, n = 0;
+    for (let yy = cy; yy < cy + cp; yy++) for (let xx = cx; xx < cx + cp; xx++){ const o = (yy * W + xx) * 4; r += px[o]; g += px[o + 1]; b += px[o + 2]; n++; }
+    corners.push([r / n, g / n, b / n]); }
+  const bgSame = corners.every(q => dist(q, corners[0]) < 30), bgCol = corners[0];
+  let toploader = false;
+  function axis(horizontal){
+    const N = horizontal ? W : H, M = horizontal ? H : W, a = Math.round(M * .3), b = Math.round(M * .7), n = b - a;
+    const R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), V = new Float32Array(N);
+    for (let i = 0; i < N; i++){
+      let r = 0, g = 0, bl = 0, r2 = 0, g2 = 0, b2 = 0;
+      for (let j = a; j < b; j++){ const o = (horizontal ? j * W + i : i * W + j) * 4; r += px[o]; g += px[o + 1]; bl += px[o + 2]; r2 += px[o] ** 2; g2 += px[o + 1] ** 2; b2 += px[o + 2] ** 2; }
+      R[i] = r / n; G[i] = g / n; B[i] = bl / n;
+      V[i] = Math.sqrt(Math.max(0, r2 / n - R[i] ** 2) + Math.max(0, g2 / n - G[i] ** 2) + Math.max(0, b2 / n - B[i] ** 2));
+    }
+    function side(from){
+      const lim = Math.round(N * .25), at = k => from ? k : N - 1 - k, col = k => [R[at(k)], G[at(k)], B[at(k)]];
+      const solid = k => V[at(k)] < 16, line = Math.max(3, Math.round(N * .007)), artRun = Math.max(4, Math.round(N * .015));
+      let k = 0, artAt = -1;                                   // where the artwork starts
+      while (k < lim){ if (solid(k)) { k++; continue; } let e = k; while (e < lim && !solid(e)) e++; if (e - k >= artRun && k > 0) { artAt = k; break; } k = e; }
+      if (artAt < 0) return null;
+      const segs = []; let j = artAt - 1;                      // solid stretches, from the artwork outward
+      while (j >= 0){
+        if (!solid(j)){ let t = j; while (t >= 0 && !solid(t)) t--; if (j - t > line) break; j = t; continue; }   // thin printed line: step over it
+        const ref = col(j); let t = j; while (t >= 0 && solid(t) && dist(col(t), ref) < 30) t--;
+        segs.push({ k0: t + 1, k1: j + 1, col: ref }); j = t;
+      }
+      let real = segs.filter(s => s.k1 - s.k0 >= line);
+      if (!real.length) return null;
+      const last = real[real.length - 1];
+      if (real.length >= 2 && last.k0 <= 1 && bgSame && dist(last.col, bgCol) < 30) real = real.slice(0, -1);   // background outside the card
+      if (real.length >= 3) { toploader = true; return null; }                                                  // rims of a toploader or holder
+      const border = real[real.length - 1];
+      // the card's own border runs from its outer edge to where the next thing (frame, line or artwork) starts
+      const inner = real.length === 2 ? real[0].k0 : (() => { let q = border.k1; while (q < artAt && solid(q) && dist(col(q), border.col) < 30) q++; return q; })();
+      const w = inner - border.k0;
+      return w >= N * .006 && w <= N * .16 ? { outer: border.k0, inner } : null;
+    }
+    return { a: side(true), b: side(false), N };
+  }
+  const h = axis(true), v = axis(false);
+  const pair = (s1, s2) => { if (!s1 || !s2) return null; const w1 = s1.inner - s1.outer, w2 = s2.inner - s2.outer, t = w1 + w2;
+    if (w1 / t < .15 || w1 / t > .85) return null;
+    return { first: Math.round(w1 / t * 100), second: 100 - Math.round(w1 / t * 100), w1, w2 }; };
+  let lr = pair(h.a, h.b), tb = pair(v.a, v.b);
+  // Only trust it when all four sides were found and their outer edges make a card-shaped box (2.5 × 3.5, either way up)
+  let why = toploader ? "toploader" : "";
+  if (lr && tb){ const cw = W - h.a.outer - h.b.outer, ch = H - v.a.outer - v.b.outer, ar = cw / ch;
+    if (!((ar > .66 && ar < .77) || (ar > 1.3 && ar < 1.52))) { lr = tb = null; why = "shape"; } }
+  else { lr = tb = null; why = why || "border"; }
+  const toPx = (s, horizontal, fromStart) => s && lr ? (fromStart ? [s.outer, s.inner] : [(horizontal ? W : H) - 1 - s.outer, (horizontal ? W : H) - 1 - s.inner]).map(q => q / S) : null;
+  return { lr, tb, toploader, why, lines: { left: toPx(h.a, true, true), right: toPx(h.b, true, false), top: toPx(v.a, false, true), bottom: toPx(v.b, false, false) } };
+}
+
+const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error("Couldn't read the photo")); im.src = src; });
+const toJpeg = (im, max) => { const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.92); };
+function cornerCrops(im, side){
+  const W = im.naturalWidth, H = im.naturalHeight, s = Math.round(Math.min(W, H) * .2), out = [];
+  for (const [n, x, y] of [["top-left", 0, 0], ["top-right", W - s, 0], ["bottom-left", 0, H - s], ["bottom-right", W - s, H - s]]){
+    const c = document.createElement("canvas"); c.width = c.height = Math.min(480, s * 2); c.getContext("2d").drawImage(im, x, y, s, s, 0, 0, c.width, c.height);
+    out.push({ label: side + " " + n, data: c.toDataURL("image/jpeg", 0.9) }); }
+  return out;
+}
+function overlay(im, m){
+  const s = Math.min(1, 520 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.lineWidth = 2;
+  for (const [k, vert] of [["left", 1], ["right", 1], ["top", 0], ["bottom", 0]]){ const v = m.lines[k]; if (!v) continue;
+    v.forEach((p, i) => { x.strokeStyle = i ? "#22c55e" : "#ef4444"; x.beginPath(); if (vert){ x.moveTo(p * s, 0); x.lineTo(p * s, c.height); } else { x.moveTo(0, p * s); x.lineTo(c.width, p * s); } x.stroke(); }); }
+  return c.toDataURL("image/jpeg", 0.85);
+}
+const worst = m => m && m.lr && m.tb ? Math.max(m.lr.first, m.lr.second, m.tb.first, m.tb.second) : null;
+const cenText = m => m && m.lr && m.tb ? `${Math.max(m.lr.first, m.lr.second)}/${Math.min(m.lr.first, m.lr.second)} left-right, ${Math.max(m.tb.first, m.tb.second)}/${Math.min(m.tb.first, m.tb.second)} top-bottom` : "";
+function centeringCap(f, b){      // highest PSA grade the measured centering allows
+  let cap = 10;
+  if (f != null) cap = Math.min(cap, f <= 55 ? 10 : f <= 60 ? 9 : f <= 65 ? 8 : f <= 70 ? 7 : f <= 80 ? 6 : 5);
+  if (b != null) cap = Math.min(cap, b <= 75 ? 10 : b <= 90 ? 9 : 8);
+  return cap;
+}
+async function runGradeCheck(frontSrc, backSrc, query, say){
+  say("Measuring centering…");
+  const fi = await loadImg(frontSrc), bi = backSrc ? await loadImg(backSrc) : null;
+  const mf = measureCentering(fi), mb = bi ? measureCentering(bi) : null;
+  say("Looking at corners, edges and surface…");
+  const j = await call({ action: "gradeCheck", front: toJpeg(fi, 1600), back: bi ? toJpeg(bi, 1600) : "",
+    corners: cornerCrops(fi, "front").concat(bi ? cornerCrops(bi, "back") : []), centering: { front: cenText(mf), back: cenText(mb) } });
+  const g = j.grade;
+  if (g.inHolder){ mf.lr = mf.tb = null; mf.why = "toploader"; if (mb){ mb.lr = mb.tb = null; mb.why = "toploader"; } }
+  const fW = worst(mf), bW = worst(mb), cap = centeringCap(fW, bW);
+  const r = { g, mf, mb, cap, low: Math.min(g.low, cap), high: Math.min(g.high, cap), ov: mf.lr ? overlay(fi, mf) : "", prices: null, date: new Date().toISOString().slice(0, 10) };
+  if (query){
+    say("Checking eBay prices…");
+    const get = (q, graded) => call({ action: "ebay", query: q, graded }).then(x => x.count ? x.median : null).catch(() => null);
+    const [raw, p9, p10] = await Promise.all([get(query, false), get(query + " PSA 9", true), get(query + " PSA 10", true)]);
+    if (raw != null || p9 != null || p10 != null) r.prices = { raw, p9, p10 };
+  }
+  return r;
+}
+function gradeVerdict(r){
+  const p = r.prices; if (!p) return "";
+  const net = v => v == null ? null : v - GRADING_COST, raw = p.raw || 0;
+  if (r.high >= 9 && net(p.p9) != null && net(p.p9) > raw * 1.2) return "✅ Worth grading: even a PSA 9 should beat selling it raw.";
+  if (r.high >= 10 && net(p.p10) != null && net(p.p10) > raw * 1.3) return "🤔 Only worth it if you're confident it's a 10. A 9 or lower probably won't pay for the grading.";
+  return "❌ Probably not worth grading: it should do as well or better sold raw.";
+}
+function gradeSummary(r){
+  const g = r.g, bad = g.corners.filter(c => c.condition !== "sharp" && c.condition !== "can't tell").map(c => `${c.where} ${c.condition}`);
+  return [`AI est. PSA ${r.low === r.high ? r.low : r.low + "-" + r.high} (${g.confidence} confidence)`,
+    r.mf.lr ? `Centering front ${cenText(r.mf)}` : "", r.mb && r.mb.lr ? `back ${cenText(r.mb)}` : "",
+    g.inHolder ? "checked in a holder" : "",
+    bad.length ? "Corners: " + bad.join(", ") : g.corners.length && g.corners.every(c => c.condition === "sharp") ? "Corners sharp" : "Corners: couldn't tell", r.date,
+    g.model ? "by " + g.model : ""].filter(Boolean).join(" · ").slice(0, 480);
+}
+function gradeHTML(r){
+  const g = r.g, why = { toploader: "the card is in a toploader or holder: take it out for a real measurement", shape: "couldn't find the card's edges cleanly", border: "no printed border to measure (full-bleed design or busy background)" };
+  const cen = (m, side) => !m ? "" : m.lr ? `<li><b>${side}:</b> ${esc(cenText(m))}</li>` : `<li><b>${side}:</b> not measured (${esc(why[m.why] || why.border)})</li>`;
+  const p = r.prices, v = x => x == null ? "—" : esc(money(x));
+  return `<div class="ghead"><div><span class="gest">PSA ${r.low === r.high ? r.low : r.low + "–" + r.high}</span><span class="gconf gc-${esc(g.confidence)}">${esc(g.confidence)} confidence</span></div>
+      <p>${esc(g.summary)}</p>${r.cap < 10 ? `<p class="gcap">Centering limits this card to a <b>PSA ${r.cap}</b> at best.</p>` : ""}</div>
+    ${r.ov ? `<figure class="gov"><img src="${r.ov}" alt="Front with the measured border lines"><figcaption>Red = card edge, green = inside of the border. If the lines aren't on the border, ignore the centering numbers.</figcaption></figure>` : ""}
+    <h3>Centering <small>(measured)</small></h3><ul>${cen(r.mf, "Front")}${cen(r.mb, "Back")}</ul>
+    <h3>Corners</h3><ul>${g.corners.map(c => `<li><b>${esc(c.where)}:</b> ${esc(c.condition)}${c.note ? ` · ${esc(c.note)}` : ""}</li>`).join("") || "<li>—</li>"}</ul>
+    <h3>Edges</h3><p>${esc(g.edges)}</p><h3>Surface</h3><p>${esc(g.surface)}</p>
+    ${g.photoQuality !== "good" ? `<p class="gwarn">📷 Photo quality: ${esc(g.photoQuality)}${g.photoNote ? ". " + esc(g.photoNote) : ""}</p>` : ""}
+    ${p ? `<div class="gworth"><h3>Worth grading?</h3><div class="gp"><span>Raw<b>${v(p.raw)}</b></span><span>PSA 9<b>${v(p.p9)}</b></span><span>PSA 10<b>${v(p.p10)}</b></span><span>Grading<b>~${esc(money(GRADING_COST))}</b></span></div>
+      <p><b>${esc(gradeVerdict(r))}</b></p><p class="opt">Medians of current eBay asking prices, not sold prices. Check eBay sold listings before sending it in.</p></div>` : ""}
+    ${g.model ? `<p class="gdisc">Graded with <b>${esc(g.model)}</b> (AI) and code-measured centering.</p>` : ""}
+    <p class="gdisc">An estimate from photos, for your own decisions only. Real graders see things photos can't (surface scratches, dimples, print lines), so don't put this in a listing.</p>`;
+}
+const gradeOv = document.createElement("div"); gradeOv.className = "ov hide"; gradeOv.id = "gradeOv";
+gradeOv.innerHTML = `<div class="dlg gdlg"><h2>🔎 Grade check</h2><div id="gBody"></div><div class="row"><button class="btn" type="button" id="gClose">Close</button><button class="btn pri" type="button" id="gSave">Save to card</button></div></div>`;
+document.body.appendChild(gradeOv);
+let gradeDone = null, gradeSaveTo = null;
+$("gClose").onclick = () => gradeOv.classList.add("hide");
+$("gSave").onclick = () => { if (gradeDone && gradeSaveTo) gradeSaveTo(gradeSummary(gradeDone)); gradeOv.classList.add("hide"); };
+async function openGrade(getSources, query, saveTo){
+  gradeDone = null; gradeSaveTo = saveTo; $("gSave").disabled = true; $("gSave").textContent = "Save to card"; gradeOv.classList.remove("hide");
+  const say = t => $("gBody").innerHTML = `<p class="gwait"><span class="spin"></span> ${esc(t)}</p><p class="opt">For the best read: card out of the toploader, flat, straight-on, even light, no glare. Flatbed scans are ideal.</p>`;
+  say("Getting the photos…");
+  try {
+    const [front, back] = await getSources();
+    if (!front) throw new Error("Add a front photo first");
+    gradeDone = await runGradeCheck(front, back, query, say);
+    $("gBody").innerHTML = gradeHTML(gradeDone); $("gSave").disabled = !saveTo;
+  } catch (err){ $("gBody").innerHTML = `<p class="gwarn">Couldn't finish the grade check: ${esc(err.message)}</p>`; }
+}
+// Add tab: uses the photos you just took; saved with the card when you tap Add
+let pendingGrade = "", pendingGradeSet = -1;
+$("gradeBtn").onclick = () => openGrade(async () => [photos[0] && photos[0].thumb, photos[1] && photos[1].thumb], ebayQuery(),
+  s => { pendingGrade = s; pendingGradeSet = photoSet; $("gradeNote").textContent = "✓ Grade check will be saved with this card: " + s; });
+// Card editor: uses the card's saved photos (front, back)
+let eGrade = "";
+$("eGrade").onclick = () => openGrade(async () => Promise.all(ePhotos.slice(0, 2).map(async p => p ? (p.data || (await call({ action: "photoData", url: p.keep })).data) : "")),
+  [editing.Year, editing.Set, editing.Player, editing["Card #"] && "#" + editing["Card #"]].filter(Boolean).join(" "),
+  s => { eGrade = s; $("eGradeNote").textContent = "✓ Saved when you tap Save changes: " + s; });
+
+/* ---------------- edit a card: photos and details ---------------- */
+let editing = null, ePhotos = [], eSlot = -1;          // ePhotos: [{ keep: url } | { data, url }]
+const EF = { Player: "ePlayer", Year: "eYear", Set: "eSet", "Card #": "eNum", Bin: "eBin", Team: "eTeam", Price: "ePrice", Qty: "eQty", Notes: "eNotes", Video: "eVideo" };
+function drawEPh(){
+  $("ePh").innerHTML = ePhotos.map((p, i) => `<div class="ep${i ? "" : " cover"}" data-ei="${i}" role="button" tabindex="0" aria-label="Replace photo ${i + 1}"><img alt="" src="${esc(p.url || p.keep)}">
+    ${i ? `<button type="button" class="mv" data-first="${i}" aria-label="Make this the cover photo" title="Make cover">★</button>` : ""}<button type="button" class="x" data-rmp="${i}" aria-label="Remove photo ${i + 1}">✕</button><button type="button" class="rot" data-rot="${i}" aria-label="Rotate photo ${i + 1}" title="Rotate">↻</button>${i ? "" : `<span class="tag">COVER</span>`}</div>`).join("")
+    + (ePhotos.length < 4 ? `<button type="button" class="addp" data-addp>＋ Add<br>photo</button>` : "");
+}
+$("sellEdit").onclick = () => {
+  if (!selling) return; editing = selling; $("sellOv").classList.add("hide");
+  Object.entries(EF).forEach(([k, id]) => $(id).value = editing[k] || (k === "Qty" ? "1" : ""));
+  ePhotos = String(editing.Photo || "").split(/\s+/).filter(Boolean).map(u => ({ keep: u }));
+  eGrade = ""; $("eGradeNote").textContent = editing["Grade check"] ? "Last check: " + editing["Grade check"] : "";
+  $("eMsg").textContent = ""; drawEPh(); $("editOv").classList.remove("hide");
+};
+$("eCancel").onclick = () => $("editOv").classList.add("hide");
+// Rotate 90° clockwise. Photos already saved come from the script first (phones can't edit a Drive image directly).
+const turn = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => {
+  const c = document.createElement("canvas"); c.width = im.naturalHeight; c.height = im.naturalWidth;
+  const x = c.getContext("2d"); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(im, 0, 0); ok(c.toDataURL("image/jpeg", 0.9)); };
+  im.onerror = bad; im.src = src; });
+let rotating = false;
+async function rotatePhoto(i, tile){
+  const p = ePhotos[i]; if (!p || rotating) return;
+  rotating = true; tile?.classList.add("busy"); $("eMsg").textContent = p.keep ? "Getting the photo…" : "";
+  try {
+    const src = p.data || (await call({ action: "photoData", url: p.keep })).data;
+    const data = await turn(src);
+    ePhotos[i] = { data, url: data }; $("eMsg").textContent = "Rotated. It's saved when you tap Save changes."; drawEPh();
+  } catch (err){ $("eMsg").textContent = "Couldn't rotate: " + err.message; tile?.classList.remove("busy"); }
+  finally { rotating = false; }
+}
+let delArm = 0;
+$("eDel").onclick = async () => {
+  if (!editing) return;
+  const b = $("eDel");
+  if (Date.now() - delArm > 4000){ delArm = Date.now(); b.classList.add("sure"); b.textContent = "Tap again to delete for good"; setTimeout(() => { if (Date.now() - delArm >= 4000){ b.classList.remove("sure"); b.textContent = "🗑 Delete this card"; } }, 4100); return; }
+  delArm = 0; b.disabled = true; b.textContent = "Deleting…";
+  try {
+    await call({ action: "deleteCard", match: Object.fromEntries(KEYS.map(k => [k, editing[k] || ""])) });
+    inv.splice(inv.indexOf(editing), 1); editing = null;
+    $("editOv").classList.add("hide"); renderRes(); toast("Card deleted");
+  } catch (err){ $("eMsg").textContent = "Not deleted: " + err.message; }
+  finally { b.disabled = false; b.classList.remove("sure"); b.textContent = "🗑 Delete this card"; }
+};
+$("ePh").addEventListener("click", e => {
+  const rm = e.target.closest("[data-rmp]"); if (rm){ ePhotos.splice(+rm.dataset.rmp, 1); return drawEPh(); }
+  const ro = e.target.closest("[data-rot]"); if (ro){ rotatePhoto(+ro.dataset.rot, ro.closest(".ep")); return; }
+  const mv = e.target.closest("[data-first]"); if (mv){ ePhotos.unshift(...ePhotos.splice(+mv.dataset.first, 1)); return drawEPh(); }
+  if (e.target.closest("[data-addp]")){ eSlot = -1; $("ePick").multiple = true; return $("ePick").click(); }
+  const ph = e.target.closest("[data-ei]"); if (ph){ eSlot = +ph.dataset.ei; $("ePick").multiple = false; $("ePick").click(); }
+});
+$("ePick").addEventListener("change", async e => {
+  const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
+  $("eMsg").textContent = "Preparing photo…";
+  try {
+    for (const f of files){
+      const p = await shrink(f), item = { data: p.thumb, url: p.url };
+      if (eSlot >= 0){ ePhotos[eSlot] = item; eSlot = -1; } else if (ePhotos.length < 4) ePhotos.push(item);
+    }
+    $("eMsg").textContent = ""; drawEPh();
+  } catch { $("eMsg").textContent = "Couldn't read that photo."; }
+});
+$("eSave").onclick = async () => {
+  if (!editing) return;
+  const changes = Object.fromEntries(Object.entries(EF).map(([k, id]) => [k, $(id).value.trim()]));
+  if (eGrade) changes["Grade check"] = eGrade;
+  if (!changes.Bin) { $("eMsg").textContent = "A card needs a bin."; return; }
+  if (changes.Video && !/^https?:\/\/\S+$/i.test(changes.Video)) { $("eMsg").textContent = "The video link should start with https://"; return; }
+  const match = Object.fromEntries(KEYS.map(k => [k, editing[k] || ""]));
+  const photos = ePhotos.map(p => p.keep ? { keep: p.keep } : { data: p.data });
+  $("eSave").disabled = true; $("eSave").textContent = ePhotos.some(p => p.data) ? "Uploading…" : "Saving…"; $("eMsg").textContent = "";
+  try {
+    const j = await call({ action: "updateCard", match, changes, photos });
+    Object.keys(EF).concat("Photo").forEach(k => { if (j.card && k in j.card) editing[k] = j.card[k]; else if (j.card && k === "Qty"){ const q = Object.keys(j.card).find(h => /^(qty|quantity|count)/i.test(h)); if (q) editing.Qty = j.card[q]; } });
+    if (j.card && !("Photo" in j.card)) editing.Photo = ePhotos.filter(p => p.keep).map(p => p.keep).join(" ");
+    if (editing.Qty === "0") inv.splice(inv.indexOf(editing), 1);
+    $("editOv").classList.add("hide"); renderRes(); toast(j.failed ? `Saved, but ${j.failed} photo${j.failed > 1 ? "s" : ""} didn't upload. Try adding ${j.failed > 1 ? "them" : "it"} again.` : "Card updated", !!j.failed);
+  } catch (err){ $("eMsg").textContent = "Not saved: " + err.message; }
+  finally { $("eSave").disabled = false; $("eSave").textContent = "Save changes"; }
+};
+$("sellGo").onclick = async () => {
+  if (!selling) return;
+  const card = Object.fromEntries(KEYS.map(k => [k, selling[k] || ""]));
+  $("sellGo").disabled = true; $("sellGo").textContent = "Saving…";
+  try {
+    const j = await call({ action: "sold", card, qty: $("sellQty").value, price: $("sellPrice").value });
+    selling.Qty = String(j.left);
+    if (j.left <= 0) inv.splice(inv.indexOf(selling), 1);
+    showToday(j.today); renderRes();
+    $("sellOv").classList.add("hide");
+    toast(j.left > 0 ? `Sold — ${j.left} left` : "Sold — that was the last one");
+  } catch (e){ toast("Not saved: " + e.message, true); }
+  finally { $("sellGo").disabled = false; $("sellGo").textContent = "Mark sold"; }
+};
+
+/* Find missing highlight videos: read the QR codes on photos already saved, fill in Video. Backs (photo 2) first. */
+let vfStop = false, vfBusy = false;
+const dataToBlob = d => fetch(d).then(r => r.blob());
+$("vfStop").onclick = () => { vfStop = true; $("vfStop").textContent = "Stopping…"; };
+$("vfGo").onclick = async () => {
+  if (vfBusy) return; vfBusy = true; vfStop = false;
+  $("vfGo").disabled = true; $("vfStop").classList.remove("hide"); $("vfStop").textContent = "Stop"; $("vfList").innerHTML = "";
+  const say = h => $("vfStatus").innerHTML = h;
+  try {
+    say(`<span class="spin"></span> Loading your cards…`);
+    inv = []; await loadInventory();                     // fresh copy of the sheet
+    const all = $("vfAll").checked;
+    const qrCard = r => /sizzle|highlight|qr/i.test(`${r.Set} ${r.Notes} ${r.Player}`) || /^SR-?\d/i.test(r["Card #"] || "");
+    const withPh = inv.filter(r => String(r.Photo || "").trim()), noVid = withPh.filter(r => !String(r.Video || "").trim());
+    const todo = noVid.filter(r => all || qrCard(r));
+    if (!inv.length){ say("Couldn't load your cards. Check your connection and try again."); return; }
+    if (!todo.length){ say(all ? `All ${withPh.length} cards with photos already have a video link.`
+      : `No Sizzle Reel cards without a video. (Looked for "Sizzle", "Highlight" or "QR" in Set/Notes, or a card # like SR-79, among ${noVid.length} cards with photos and no video.) Tick the box to check every card.`); return; }
+    // Quick check that the script can send photos (it needs v6.3 or newer, deployed)
+    try { await call({ action: "photoData", url: String(todo[0].Photo).split(/\s+/)[0] }); }
+    catch (err){ if (/unknown action|pick a bin|wrong password|connect/i.test(err.message)){ say(`<span style="color:var(--red)">Your sheet's script can't send photos yet: ${esc(err.message)}. Paste the newest apps-script.gs in Apps Script, then Deploy → Manage deployments → ✏️ → New version → Deploy.</span>`); return; } }
+    let found = 0, done = 0;
+    const row = (r, html) => { const li = document.createElement("li"); li.innerHTML = html; li.dataset.i = inv.indexOf(r); $("vfList").appendChild(li); };
+    for (const r of todo){
+      if (vfStop) break;
+      const name = r.Player || r.Notes || "Card";
+      say(`<span class="spin"></span> Checking ${done + 1} of ${todo.length}: ${esc(name)}…`);
+      const ph = String(r.Photo).split(/\s+/).filter(Boolean), order = ph.length > 1 ? [ph[1], ph[0], ...ph.slice(2)] : ph;
+      let v = "", why = "", read = 0;
+      for (const u of order){
+        if (vfStop) break;
+        try { const j = await call({ action: "photoData", url: u }); read++; v = await findVideo(await dataToBlob(j.data)); } catch (err){ why = err.message; }
+        if (v) break;
+      }
+      done++;
+      if (v){
+        try {
+          await call({ action: "updateCard", match: Object.fromEntries(KEYS.map(k => [k, r[k] || ""])), changes: { Video: v } });
+          r.Video = v; found++;
+          row(r, `<span>${esc(name)} <small>${esc([r.Set, r["Card #"] && "#" + r["Card #"]].filter(Boolean).join(" "))}</small></span><span class="ok">▶ Added</span>`);
+        } catch (err){ row(r, `<span>${esc(name)}</span><span class="no">Found, not saved: ${esc(err.message)}</span>`); }
+      } else if (!vfStop) row(r, `<span>${esc(name)} <small>${esc([r.Set, r["Card #"] && "#" + r["Card #"]].filter(Boolean).join(" "))}<br>${read ? `No QR code readable in ${read} photo${read === 1 ? "" : "s"}` : `Couldn't open the photos${why ? ": " + esc(why) : ""}`}</small></span><button class="btn" type="button" data-vfedit>Edit</button>`);
+    }
+    const missed = done - found;
+    say(`<span>${vfStop ? "Stopped. " : ""}Checked ${done} card${done === 1 ? "" : "s"}: <b>${found} video${found === 1 ? "" : "s"} added</b>${missed ? `, ${missed} without a readable QR code (rescan the back, or tap Edit to paste the link)` : ""}.</span>`);
+    if (found) toast(`▶ ${found} highlight video${found === 1 ? "" : "s"} added`);
+  } catch (err){ say("Couldn't finish: " + esc(err.message)); }
+  finally { vfBusy = false; $("vfGo").disabled = false; $("vfStop").classList.add("hide"); }
+};
+/* Grade check all: existing cards with photos, priced GA min and up, one after another. Asks before spending. */
+const GRADE_COST_EST = 0.05;     // rough AI cost per card, only for the "about $X" estimate
+let gaStop = false, gaBusy = false, gaTodo = null; const gaResults = [];
+const priceOf = r => { const v = parseFloat(String(r.Price || "").replace(/[^\d.]/g, "")); return isNaN(v) ? flatPriceOf(r.Bin) : v; };
+$("gaStop").onclick = () => { gaStop = true; $("gaStop").textContent = "Stopping…"; };
+$("gaGo").onclick = async () => {
+  if (gaBusy) return;
+  const say = h => $("gaStatus").innerHTML = h;
+  if (!gaTodo){                                                    // step 1: find the cards and show the cost
+    say(`<span class="spin"></span> Loading your cards…`);
+    inv = []; await loadInventory();
+    const min = parseFloat($("gaMin").value) || 0, redo = $("gaRedo").checked;
+    gaTodo = inv.filter(r => String(r.Photo || "").trim() && (redo || !String(r["Grade check"] || "").trim()) && (priceOf(r) ?? 0) >= min)
+      .sort((a, b) => (priceOf(b) || 0) - (priceOf(a) || 0));
+    if (!gaTodo.length){ gaTodo = null; say(`No cards to check (with photos, priced ${esc(money(min))}+${redo ? "" : ", not checked yet"}).`); return; }
+    say(`<span><b>${gaTodo.length} card${gaTodo.length === 1 ? "" : "s"}</b> to check, about <b>${esc(money(gaTodo.length * GRADE_COST_EST))}</b> in AI credits. Most expensive first.</span>`);
+    $("gaGo").textContent = `Yes, check ${gaTodo.length} card${gaTodo.length === 1 ? "" : "s"}`; return;
+  }
+  // step 2: run them
+  gaBusy = true; gaStop = false; $("gaGo").disabled = true; $("gaStop").classList.remove("hide"); $("gaStop").textContent = "Stop"; $("gaList").innerHTML = ""; gaResults.length = 0;
+  let done = 0, failed = 0;
+  for (const r of gaTodo){
+    if (gaStop) break;
+    const name = [r.Year, r.Set, r.Player, r["Card #"] && "#" + r["Card #"]].filter(Boolean).join(" ") || "Card";
+    try {
+      const ph = String(r.Photo).split(/\s+/).filter(Boolean).slice(0, 2);
+      const src = await Promise.all(ph.map(async u => (await call({ action: "photoData", url: u })).data));
+      const res = await runGradeCheck(src[0], src[1] || "", name, t => say(`<span class="spin"></span> ${done + 1} of ${gaTodo.length}: ${esc(r.Player || name)} · ${esc(t)}`));
+      const sum = gradeSummary(res);
+      await call({ action: "updateCard", match: Object.fromEntries(KEYS.map(k => [k, r[k] || ""])), changes: { "Grade check": sum } });
+      r["Grade check"] = sum; gaResults.push({ r, res, name });
+    } catch (err){ failed++; gaResults.push({ r, err: err.message, name }); }
+    done++; drawGa();
+  }
+  say(`<span>${gaStop ? "Stopped. " : ""}Checked ${done - failed} card${done - failed === 1 ? "" : "s"}${failed ? `, ${failed} couldn't be checked` : ""}. Saved to the Grade check column. Best candidates first.</span>`);
+  gaTodo = null; gaBusy = false; $("gaGo").disabled = false; $("gaGo").textContent = "Find cards"; $("gaStop").classList.add("hide");
+};
+["gaMin", "gaRedo"].forEach(id => $(id).addEventListener("change", () => { if (!gaBusy){ gaTodo = null; $("gaGo").textContent = "Find cards"; $("gaStatus").textContent = ""; } }));
+function drawGa(){
+  const rank = x => x.err ? 9 : /^✅/.test(gradeVerdict(x.res)) ? 0 : /^🤔/.test(gradeVerdict(x.res)) ? 1 : x.res.prices ? 3 : 2;
+  $("gaList").innerHTML = gaResults.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || (b.x.res ? b.x.res.high : 0) - (a.x.res ? a.x.res.high : 0)).map(({ x, i }) => x.err
+    ? `<li><span>${esc(x.name)}<br><small>Couldn't check: ${esc(x.err)}</small></span></li>`
+    : `<li><span>${esc(x.name)}<br><small><b>PSA ${x.res.low === x.res.high ? x.res.low : x.res.low + "–" + x.res.high}</b> (${esc(x.res.g.confidence)})${x.res.prices ? " · " + esc(gradeVerdict(x.res).split(":")[0]) : ""}</small></span><button class="btn" type="button" data-gai="${i}">Details</button></li>`).join("");
+}
+$("gaList").addEventListener("click", e => {
+  const b = e.target.closest("[data-gai]"); if (!b) return; const x = gaResults[+b.dataset.gai]; if (!x || !x.res) return;
+  gradeDone = x.res; gradeSaveTo = null; $("gBody").innerHTML = gradeHTML(x.res); $("gSave").disabled = true; $("gSave").textContent = "✓ Already saved"; gradeOv.classList.remove("hide");
+});
+
+/* Sitemap: every page of the site that has cards, as sitemap.xml to upload next to index.html */
+
+/* ---------------- Reports: Full inventory, Player stats + my cards, Card show sheet → CSV or print/PDF ---------------- */
+const rpKey = v => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const rpPrice = r => { const v = parseFloat(String(r.Price || "").replace(/[^\d.]/g, "")); return isNaN(v) ? flatPriceOf(r.Bin) : v; };
+const rpQty = r => Math.max(1, parseInt(r.Qty) || 1);
+const rpTierMin = b => { const t = String(b || "").split(/\s*[›>|]\s*/)[0], m = t.match(/\$\s*(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 1e9; };
+const rpBinSort = (a, b) => rpTierMin(a) - rpTierMin(b) || a.localeCompare(b, undefined, { numeric: true });
+const rpDay = () => new Date().toLocaleDateString("en-CA");
+const rpM = n => n == null || isNaN(n) ? "" : money(n);
+async function rpCards(){ inv = []; await loadInventory(); return inv.filter(r => r.Bin); }
+async function rpStats(){
+  try { const t = await (await fetch(SHEET_CSV_URL + "&sheet=Stats&t=" + Date.now(), { cache: "no-store" })).text();
+    const rows = parseCSV(t).map(r => r.map(c => (c || "").trim())), head = rows.shift() || [];
+    if (!head.includes("Player") || !head.includes("GP")) return new Map();
+    return new Map(rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] || ""]))).map(o => [rpKey(o.Player), o]));
+  } catch { return new Map(); }
+}
+async function rpBuild(kind){
+  const cards = await rpCards();
+  if (kind === "inv"){
+    const list = cards.slice().sort((a, b) => rpBinSort(a.Bin, b.Bin) || (a.Player || "").localeCompare(b.Player || ""));
+    const cols = ["Bin", "Player", "Team", "Year", "Set", "Card #", "Price", "Qty", "Value", "Notes", "Added"];
+    const rows = list.map(r => { const p = rpPrice(r), q = rpQty(r); return [r.Bin, r.Player, r.Team, r.Year, r.Set, r["Card #"], rpM(p), q, rpM(p == null ? null : p * q), r.Notes, r.Added]; });
+    const qty = list.reduce((a, r) => a + rpQty(r), 0), val = list.reduce((a, r) => a + (rpPrice(r) || 0) * rpQty(r), 0), unpriced = list.filter(r => rpPrice(r) == null).length;
+    return { title: "Full inventory", file: "inventory", cols, rows, summary: [["Cards", qty], ["Listings", list.length], ["Bins", new Set(list.map(r => r.Bin)).size], ["Total value", money(val)]].concat(unpriced ? [["No price", unpriced]] : []), right: [6, 7, 8] };
+  }
+  if (kind === "players"){
+    const st = await rpStats(), by = new Map();
+    cards.filter(r => r.Player && !/^merch\b/i.test(r.Bin)).forEach(r => {   // merch (jerseys, prints) isn't a player
+    const k = rpKey(r.Player); if (!by.has(k)) by.set(k, { name: r.Player, team: r.Team, cards: [] }); by.get(k).cards.push(r); });
+    const list = [...by.values()].map(p => { const s = st.get(rpKey(p.name)) || {}, prices = p.cards.map(rpPrice).filter(v => v != null);
+      const league = s.League || (s.Active === "yes" && s.Team ? "NHL" : "");
+      return { p, s, league, qty: p.cards.reduce((a, r) => a + rpQty(r), 0), val: p.cards.reduce((a, r) => a + (rpPrice(r) || 0) * rpQty(r), 0), lo: prices.length ? Math.min(...prices) : null, hi: prices.length ? Math.max(...prices) : null, l5: s["L5 PTS"] === "" || s["L5 PTS"] == null ? -1 : +s["L5 PTS"] }; })
+      .sort((a, b) => b.l5 - a.l5 || b.val - a.val);
+    const cols = ["Player", "Team", "League", "Pos", "Season", "GP", "G", "A", "PTS", "+/-", "Last 5 PTS", "Career GP", "Career PTS", "My cards", "Value", "Low", "High"];
+    const rows = list.map(x => [x.p.name, x.s["Team name"] || x.p.team || x.s.Team || "", x.league, x.s.Pos || "", x.s.Active === "yes" ? x.s.Season : "", x.s.Active === "yes" ? x.s.GP : "", x.s.G || "", x.s.A || "", x.s.PTS || "", x.s["+/-"] || "", x.l5 < 0 ? "" : x.l5, x.s["Career GP"] || "", x.s["Career PTS"] || "", x.qty, money(x.val), rpM(x.lo), rpM(x.hi)]);
+    const found = list.filter(x => x.s.Player).length;
+    return { title: "Player stats + my cards", file: "player-stats", cols, rows, summary: [["Players", list.length], ["With NHL stats", found], ["Cards", list.reduce((a, x) => a + x.qty, 0)], ["Total value", money(list.reduce((a, x) => a + x.val, 0))]].concat(st.size ? [] : [["Note", "No Stats tab yet — turn on hourly NHL stats in the sheet"]]), right: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] };
+  }
+  // card show sheet
+  const bins = [...new Set(cards.map(r => r.Bin))].sort(rpBinSort);
+  const cols = ["Sold", "Bin", "Player", "Card", "Price", "Qty"], rows = [], groups = [];
+  bins.forEach(b => { const list = cards.filter(r => r.Bin === b).sort((a, c) => (a.Player || "").localeCompare(c.Player || ""));
+    groups.push({ name: b, n: list.reduce((a, r) => a + rpQty(r), 0), flat: flatPriceOf(b), rows: list.map(r => ["", b, r.Player || r.Notes || "Card", [r.Year, r.Set, r["Card #"] && "#" + r["Card #"]].filter(Boolean).join(" · "), rpM(rpPrice(r)), rpQty(r)]) });
+    rows.push(...groups.at(-1).rows); });
+  return { title: "Card show sheet", file: "show-sheet", cols, rows, groups, summary: [["Bins", bins.length], ["Cards", cards.reduce((a, r) => a + rpQty(r), 0)], ["Value", money(cards.reduce((a, r) => a + (rpPrice(r) || 0) * rpQty(r), 0))]], right: [4, 5] };
+}
+function rpCSV(rep){
+  const risky = v => /^[=+\-@]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v) && v !== "+/-";   // stop spreadsheet formulas, keep numbers like -3
+  const q = v => { v = String(v ?? ""); return /[",\n]/.test(v) || risky(v) ? '"' + (risky(v) ? "'" : "") + v.replace(/"/g, '""') + '"' : v; };
+  const text = "﻿" + [rep.cols, ...rep.rows].map(r => r.map(q).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })); a.download = `${rep.file}-${rpDay()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+function rpHTML(rep){
+  const td = (r, cols) => r.map((v, i) => `<td class="${rep.right.includes(cols ? cols[i] : i) ? "r" : ""}">${i === 0 && rep.groups ? "☐" : esc(v)}</td>`).join("");
+  const sum = `<div class="rpsum">${rep.summary.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join("")}</div>`;
+  let body;
+  if (rep.groups){ const keep = [0, 2, 3, 4, 5];
+    body = rep.groups.map(g => `<h3>${esc(g.name)} <small>${g.n} card${g.n === 1 ? "" : "s"}${g.flat != null ? " · " + money(g.flat) + " each" : ""}</small></h3><table class="fixed"><colgroup><col style="width:44px"><col style="width:34%"><col><col style="width:70px"><col style="width:44px"></colgroup><thead><tr>${keep.map(i => `<th class="${rep.right.includes(i) ? "r" : ""}">${rep.cols[i]}</th>`).join("")}</tr></thead><tbody>${g.rows.map(r => `<tr>${keep.map(i => `<td class="${rep.right.includes(i) ? "r" : ""}">${i === 0 ? "☐" : esc(r[i])}</td>`).join("")}</tr>`).join("")}</tbody></table>`).join("");
+  } else body = `<table><thead><tr>${rep.cols.map((c, i) => `<th class="${rep.right.includes(i) ? "r" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${rep.rows.map(r => `<tr>${td(r)}</tr>`).join("")}</tbody></table>`;
+  return `<div class="rpbar noprint"><button class="btn pri" type="button" id="rpGoPrint">🖨️ Print / Save PDF</button><button class="btn" type="button" id="rpClose">Close</button></div>
+    <div class="rpdoc"><h2>${esc(rep.title)}</h2><p class="rpdate">${new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}</p>${sum}${body}</div>`;
+}
+async function rpRun(out){
+  const kind = (document.querySelector('input[name="rp"]:checked') || {}).value || "inv";
+  $("rpStatus").innerHTML = `<span class="spin"></span> Building report…`;
+  try { const rep = await rpBuild(kind);
+    if (!rep.rows.length){ $("rpStatus").textContent = "No cards found."; return; }
+    if (out === "csv"){ rpCSV(rep); $("rpStatus").innerHTML = `✅ <b>${esc(rep.file)}-${rpDay()}.csv</b> downloaded (${rep.rows.length} rows). Open it in Excel, or in Google Sheets with File › Import.`; return; }
+    let v = $("rpView"); if (!v){ v = document.createElement("div"); v.id = "rpView"; document.body.appendChild(v); }
+    v.innerHTML = rpHTML(rep); document.body.classList.add("rpopen"); window.scrollTo(0, 0); $("rpStatus").textContent = "";
+    $("rpGoPrint").onclick = () => window.print();
+    $("rpClose").onclick = () => { document.body.classList.remove("rpopen"); v.innerHTML = ""; $("rpBox").scrollIntoView(); };
+  } catch (e) { $("rpStatus").textContent = "Couldn't build the report: " + (e.message || e); }
+}
+$("rpCsv").onclick = () => rpRun("csv");
+$("rpPrint").onclick = () => rpRun("print");
+
+$("smGo").onclick = async () => {
+  const say = h => $("smStatus").innerHTML = h;
+  const site = String(SITE_URL || "").replace(/\/+$/, "");
+  if (!/^https?:\/\//.test(site)){ say("Set SITE_URL at the top of the scanner code (addAI.html) to your site's address first."); return; }
+  say(`<span class="spin"></span> Loading your cards…`);
+  inv = []; await loadInventory();
+  if (!inv.length){ say("Couldn't load your cards. Try again."); return; }
+  const uniq = f => [...new Set(inv.map(f).map(v => String(v || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const merch = b => /^merch\b/i.test(b);
+  const players = uniq(r => merch(r.Bin) ? "" : r.Player), teams = uniq(r => merch(r.Bin) ? "" : r.Team), binsL = uniq(r => r.Bin);
+  const tiers = uniq(r => { const parts = String(r.Bin || "").split(/\s*[›>|]\s*/); return parts.length > 1 ? parts[0] : ""; });   // "$3-$5 › Inserts" → "$3-$5"
+  const today = new Date().toISOString().slice(0, 10), x = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const u = (q, pr) => `  <url><loc>${x(site + "/" + q)}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`;
+  const lines = [u("", "1.0"), u("?all", "0.8"), u("?stats", "0.5"), u("?other", "0.5"),
+    ...tiers.map(v => u("?tier=" + encodeURIComponent(v), "0.8")), ...players.map(v => u("?player=" + encodeURIComponent(v), "0.7")), ...teams.map(v => u("?team=" + encodeURIComponent(v), "0.6")), ...binsL.map(v => u("?bin=" + encodeURIComponent(v), "0.5"))];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join("\n")}\n</urlset>\n`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml" })); a.download = "sitemap.xml"; document.body.appendChild(a); a.click(); a.remove();
+  say(`<span>✅ <b>sitemap.xml</b> downloaded: ${lines.length} pages (${tiers.length ? tiers.length + " tiers, " : ""}${players.length} players, ${teams.length} teams, ${binsL.length} bins). Upload it to GitHub next to index.html. Google Search Console will pick it up.</span>`);
+};
+
+$("vfList").addEventListener("click", e => {
+  const b = e.target.closest("[data-vfedit]"); if (!b) return;
+  const r = inv[+b.closest("li").dataset.i]; if (!r) return;
+  selling = r; $("sellEdit").click();
+});
+
+/* Find by photo: identify, then search for that card. */
+$("cam2").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  $("sStatus").innerHTML = `<span class="spin"></span> Looking up card…`;
+  try {
+    const p = await shrink(f);
+    const j = await call({ action: "identify", images: [p.data] });
+    await loadInventory();
+    const c = j.card || {}, num = (c["Card #"] || "").toLowerCase(), player = (c.Player || "").toLowerCase();
+    let hits = inv.filter(r => num && (r["Card #"] || "").toLowerCase() === num && (!player || (r.Player || "").toLowerCase().includes(player.split(" ").pop())));
+    if (!hits.length && player) hits = inv.filter(r => (r.Player || "").toLowerCase().includes(player.split(" ").pop()));
+    $("sq").value = hits.length ? (c.Player || c["Card #"]) : "";
+    $("sStatus").textContent = hits.length ? `Found ${c.Player || "card"}${c["Card #"] ? " #" + c["Card #"] : ""}. Tap it to mark sold.` : `Looks like ${[c.Player, c.Set, c["Card #"] && "#" + c["Card #"]].filter(Boolean).join(" ") || "an unknown card"}, but it's not in your inventory.`;
+    renderRes(hits.length ? c.Player || c["Card #"] : "\u0000none");
+  } catch (err){ $("sStatus").textContent = "Couldn't look it up: " + err.message; }
+});
+
+/* ---------------- connect / onboarding ---------------- */
+const panes = ["pWelcome", "pSetup", "pConnect"];
+function showPane(id){ panes.forEach(p => $(p).classList.toggle("hide", p !== id)); $("onb").scrollTop = 0; if (id === "pConnect") fillConnect(); }
+function fillConnect(){ $("sUrl").value = store.get("url"); $("sPw").value = store.get("pw"); $("sGrade").checked = store.get("grade") === "1"; $("sCancel").classList.toggle("hide", !store.get("url")); }
+function openSettings(){ $("onb").classList.remove("hide"); $("sMsg").innerHTML = ""; showPane(store.get("url") ? "pConnect" : "pWelcome"); }
+const applyGrade = () => document.body.classList.toggle("nograde", store.get("grade") !== "1");
+const applyEbay = () => { const row = $("ebayOn").closest(".auto"); if (row) row.classList.toggle("hide", store.get("ebayReady") !== "1"); };
+applyGrade(); applyEbay();
+$("onb").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) showPane(g.dataset.go); });
+$("sGrade").onchange = () => { store.set("grade", $("sGrade").checked ? "1" : ""); applyGrade(); };
+$("setBtn").onclick = openSettings;
+$("sCancel").onclick = () => $("onb").classList.add("hide");
+if ($("tplLink")) $("tplLink").href = TEMPLATE_URL;
+if ($("dlScript")) $("dlScript").href = SCRIPT_FILE;
+if ($("copyScript")) $("copyScript").onclick = async () => {
+  try { const t = await (await fetch(SCRIPT_FILE, { cache: "no-store" })).text(); await navigator.clipboard.writeText(t); toast("Script copied. Paste it into Apps Script."); }
+  catch { toast("Couldn't copy here. Use Download instead.", true); }
+};
+$("sSave").onclick = async () => {
+  const url = $("sUrl").value.trim(), pw = $("sPw").value, m = $("sMsg");
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ m.innerHTML = `<div class="errbox">That doesn't look like a Web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.</div>`; return; }
+  m.innerHTML = "Testing…";
+  try {
+    const j = await (await fetch(url + (url.includes("?") ? "&" : "?") + "password=" + encodeURIComponent(pw))).json();
+    if (!j.ok) throw new Error(/password/i.test(j.error || "") ? "Wrong password. Use the APP_PASSWORD from Script Properties." : (j.error || "failed"));
+    store.set("url", url); store.set("pw", pw); store.set("ebayReady", j.ebay ? "1" : ""); applyEbay();
+    const warn = [!j.ai && "No ANTHROPIC_API_KEY in Script Properties yet, so the AI can't read cards.", j.hasBin === false && "Row 1 of your first tab needs headers (run setup, or 📷 Scanner → Set up a blank inventory sheet)."].filter(Boolean);
+    m.innerHTML = `<div class="okbox"><span>✓</span><span><b>Connected to "${esc(j.sheet || "your sheet")}"</b><br>${j.cards ?? 0} card${j.cards === 1 ? "" : "s"} · ${j.bins ?? 0} bin${j.bins === 1 ? "" : "s"} · AI key ${j.ai ? "found" : "missing"}${j.ebay ? " · eBay ready" : ""}</span></div>` + (warn.length ? `<div class="errbox" style="margin-top:8px">${warn.map(esc).join("<br>")}</div>` : "");
+    $("sCancel").classList.remove("hide"); $("sCancel").textContent = "Start scanning";
+    loadBins();
+  } catch (e){
+    m.innerHTML = `<div class="errbox"><b>Couldn't connect.</b> ${esc(e.message === "Failed to fetch" ? "Check the URL, and that the deployment's access is set to Anyone." : e.message)}<br>Changed the script? Deploy → Manage deployments → ✏️ → New version.</div>`;
+  }
+};
+if (!store.get("url")) openSettings();
+updateSoldLink();
+}
+</script>
+
+</body>
+</html>
