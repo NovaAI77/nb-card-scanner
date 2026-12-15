@@ -198,6 +198,9 @@ input.filled{border-color:var(--blue)}
 .onb .okbox{display:flex;gap:10px;background:#e9f7ef;border:1px solid #b7e2c8;color:#174d2f;border-radius:12px;padding:12px;font-size:14px}
 .onb .errbox{background:#fdeceb;border:1px solid #f3c1bd;color:#7a1c14;border-radius:12px;padding:12px;font-size:14px}
 .onb .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}.onb .sw small{display:block;color:var(--mute);font-weight:400}
+.sethd{margin:8px 0 0;font-size:15px}
+#ebayNote:empty{display:none}#ebayNote{font-size:13px;background:#fff8e6;border:1px solid #f1dca4;color:#5a4612;border-radius:10px;padding:10px}
+.noai #autoAdd,.noai #bRead{display:none!important}.noai .auto:has(#autoAdd){display:none!important}
 .copyr{font-size:11px;color:var(--mute);text-align:center;margin:18px 0 0}
 .nograde .gradeRow,.nograde #gaBox{display:none!important}
 .hbtns{display:flex;gap:6px;flex:none}.hbtns button{white-space:nowrap;font-size:14px!important;padding:0 10px!important}
@@ -387,6 +390,7 @@ input.filled{border-color:var(--blue)}
     <li><h3>Publish it as a web app</h3><p><b>Deploy → New deployment</b> → ⚙ → <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click Deploy and copy the <b>Web app URL</b>.</p></li>
     <li><h3>Connect this app</h3><p>Tap the button below, then paste the URL and your password.</p></li>
   </ol>
+  <p style="margin:0;text-align:center"><a href="help.html" target="_blank" rel="noopener">Full instructions, with troubleshooting ↗</a></p>
   <div class="tip"><b>"Google hasn't verified this app"?</b> That's normal for your own script. Click <b>Advanced → Go to (your project)</b>, then <b>Allow</b>.</div>
   <button class="btn pri" type="button" data-go="pConnect" style="width:100%;min-height:52px;font-size:17px">I've deployed it: connect</button>
   </div>
@@ -399,10 +403,15 @@ input.filled{border-color:var(--blue)}
     <label for="sPw">Password</label><input id="sPw" type="password" autocapitalize="off" autocorrect="off">
     <small style="color:var(--mute);margin-top:-6px">The APP_PASSWORD you put in Script Properties.</small>
     <div id="sMsg" role="status"></div>
+    <h3 class="sethd">Settings on this device</h3>
+    <div class="sw"><span>AI reads cards<small>Fills in year, set, player and number from the photo. Off = you type them (no AI cost).</small></span><input type="checkbox" class="switch" id="sAi" aria-label="AI reads cards"></div>
     <div class="sw"><span>AI grade check<small>Estimates condition and centering. Uses more AI credit per card.</small></span><input type="checkbox" class="switch" id="sGrade" aria-label="AI grade check"></div>
+    <div class="sw"><span>eBay price lookup<small>Fills in Price from current eBay listings. Needs your own free eBay developer keys: <a href="help.html#ebay" target="_blank" rel="noopener">how to set it up</a>.</small></span><input type="checkbox" class="switch" id="sEbay" aria-label="eBay price lookup"></div>
+    <div id="ebayNote" role="status"></div>
     <div style="flex:1"></div>
     <div class="row"><button class="btn" type="button" id="sCancel">Close</button><button class="btn pri" type="button" id="sSave">Test &amp; connect</button></div>
     <button class="ghost" type="button" data-go="pSetup" style="color:var(--mute);border-color:var(--line)">How do I set up my sheet?</button>
+    <a class="ghost" href="help.html" target="_blank" rel="noopener" style="color:var(--mute);border-color:var(--line);text-decoration:none">Full instructions ↗</a>
     <div class="resetbox"><button class="ghost danger" type="button" id="resetBtn">Reset this app</button><small id="resetNote">Forgets your sheet link, password and settings on this device. Your sheet and cards aren't touched.</small></div>
     <p class="copyr">No Breakers Free Card Scanner · © 2026 No Breakers · free to use, please don't resell or rebrand it</p>
   </div>
@@ -449,6 +458,8 @@ const $ = s => document.getElementById(s);
 const store = { get(k, d=""){ try { return localStorage.getItem("nbfs_"+k) ?? d; } catch { return d; } },
                 set(k, v){ try { localStorage.setItem("nbfs_"+k, v); } catch {} } };
 const FIELDS = ["Bin","Year","Set","Player","Team","Card #","Qty","Price","Notes","Video"];
+const aiOn = () => store.get("aiOff") !== "1";          // Settings: AI reads cards (on unless turned off)
+const ebayOnFeature = () => store.get("ebayFeat") === "1";   // Settings: eBay price lookup (off unless turned on; needs your own eBay keys)
 const KEYS = ["Bin","Year","Set","Player","Card #"];
 const SITE_URL = "";   // your site's address, for the sitemap (no slash at the end). "" hides the sitemap tool
 const REQUESTS_TAB = false;                    // false hides the Requests tab (for setups without a shop cart)
@@ -638,6 +649,7 @@ $("reqList").addEventListener("click", async e => {
 
 /* ---------------- add: identify ---------------- */
 async function identify(){
+  if (!aiOn()){ $("status").innerHTML = `<span>AI read is off. Type the details, then add.</span>`; return; }
   const imgs = photos.slice(0, deckMode() ? 1 : 2).filter(Boolean).map(p => p.data);   // Battle Deck: front only
   if (!imgs.length) return;
   const me = ++run; stopCount();
@@ -1200,7 +1212,7 @@ $("bSave").onclick = async () => {
   if (bBusy) return;
   const bin = $("bBin").value.trim(); if (!bin){ toast("Pick a bin for these cards first", true); $("bBin").focus(); return; }
   updateDupes();
-  const todo = batch.filter(r => (r.st === "ready" || (r.st === "error" && r.stage === "save")) && !r.dupOf);
+  const todo = batch.filter(r => (r.st === "ready" || (!aiOn() && r.st === "new") || (r.st === "error" && r.stage === "save")) && !r.dupOf);
   bBusy = true; $("bSave").disabled = true; $("bRead").disabled = true; $("bClear").disabled = true;
   $("bSave").textContent = "Checking for cards already in the bin…";
   let have = []; try { have = (await fetchSheet()).filter(x => norm(x.Bin) === norm(bin)); } catch {}
@@ -1794,11 +1806,15 @@ $("cam2").addEventListener("change", async e => {
 /* ---------------- connect / onboarding ---------------- */
 const panes = ["pWelcome", "pSetup", "pConnect"];
 function showPane(id){ panes.forEach(p => $(p).classList.toggle("hide", p !== id)); $("onb").scrollTop = 0; if (id === "pConnect") fillConnect(); }
-function fillConnect(){ $("sUrl").value = store.get("url"); $("sPw").value = store.get("pw"); $("sGrade").checked = store.get("grade") === "1"; $("sCancel").classList.toggle("hide", !store.get("url")); }
+function fillConnect(){ $("sUrl").value = store.get("url"); $("sPw").value = store.get("pw"); $("sGrade").checked = store.get("grade") === "1"; $("sAi").checked = aiOn(); $("sEbay").checked = ebayOnFeature(); ebayNote(); $("sCancel").classList.toggle("hide", !store.get("url")); }
+function ebayNote(){ $("ebayNote").innerHTML = ebayOnFeature() && store.get("url") && store.get("ebayReady") !== "1" ? `eBay keys not found in your sheet's Script Properties yet (EBAY_CLIENT_ID and EBAY_CLIENT_SECRET). <a href="help.html#ebay" target="_blank" rel="noopener">How to get them</a>, then tap Test &amp; connect.` : ""; }
 function openSettings(){ $("onb").classList.remove("hide"); $("sMsg").innerHTML = ""; showPane(store.get("url") ? "pConnect" : "pWelcome"); }
 const applyGrade = () => document.body.classList.toggle("nograde", store.get("grade") !== "1");
-const applyEbay = () => { const row = $("ebayOn").closest(".auto"); if (row) row.classList.toggle("hide", store.get("ebayReady") !== "1"); };
-applyGrade(); applyEbay();
+const applyEbay = () => { const row = $("ebayOn").closest(".auto"); if (row) row.classList.toggle("hide", !(ebayOnFeature() && store.get("ebayReady") === "1")); if (!ebayOnFeature()) $("ebayOn").checked = false; };
+const applyAi = () => { document.body.classList.toggle("noai", !aiOn()); if (!aiOn()) $("autoAdd").checked = false; };
+applyGrade(); applyEbay(); applyAi();
+$("sAi").onchange = () => { store.set("aiOff", $("sAi").checked ? "" : "1"); applyAi(); };
+$("sEbay").onchange = () => { store.set("ebayFeat", $("sEbay").checked ? "1" : ""); applyEbay(); ebayNote(); };
 $("onb").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) showPane(g.dataset.go); });
 $("sGrade").onchange = () => { store.set("grade", $("sGrade").checked ? "1" : ""); applyGrade(); };
 $("setBtn").onclick = openSettings;
@@ -1816,7 +1832,7 @@ $("sSave").onclick = async () => {
   try {
     const j = await (await fetch(url + (url.includes("?") ? "&" : "?") + "password=" + encodeURIComponent(pw))).json();
     if (!j.ok) throw new Error(/password/i.test(j.error || "") ? "Wrong password. Use the APP_PASSWORD from Script Properties." : (j.error || "failed"));
-    store.set("url", url); store.set("pw", pw); store.set("ebayReady", j.ebay ? "1" : ""); applyEbay();
+    store.set("url", url); store.set("pw", pw); store.set("ebayReady", j.ebay ? "1" : ""); applyEbay(); ebayNote();
     const old = j.cards === undefined;   // a script from before this app: it can add cards but can't list them
     const warn = [old && "Your sheet's script is an older version, so this app can't list your cards yet. Paste in the newest script and redeploy: Deploy → Manage deployments → ✏️ → New version.", !j.ai && "No ANTHROPIC_API_KEY in Script Properties yet, so the AI can't read cards.", j.hasBin === false && "Row 1 of your first tab needs headers (run setup, or 📷 Scanner → Set up a blank inventory sheet)."].filter(Boolean);
     m.innerHTML = `<div class="okbox"><span>✓</span><span><b>Connected to "${esc(j.sheet || "your sheet")}"</b><br>${old ? "" : `${j.cards ?? 0} card${j.cards === 1 ? "" : "s"} · ${j.bins ?? 0} bin${j.bins === 1 ? "" : "s"} · `}AI key ${j.ai ? "found" : "missing"}${j.ebay ? " · eBay ready" : ""}</span></div>` + (warn.length ? `<div class="errbox" style="margin-top:8px">${warn.map(esc).join("<br>")}</div>` : "");
