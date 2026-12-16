@@ -53,7 +53,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 40px
   <p>Snap a card, and the AI adds it to <b>your own</b> Google Sheet. Free to use, from <a href="https://no-breakers.com">No Breakers</a>.</p>
 </div></header>
 <nav aria-label="On this page"><div class="wrap">
-  <a href="#need">What you need</a><a href="#install">Install the app</a><a href="#setup">Set up</a><a href="#using">Scanning</a><a href="#settings">Settings</a><a href="#ebay">eBay lookup</a><a href="#gemini">Gemini</a><a href="#local">Local AI</a><a href="#trouble">Troubleshooting</a><a href="#privacy">Privacy</a>
+  <a href="#need">What you need</a><a href="#install">Install the app</a><a href="#setup">Set up</a><a href="#using">Scanning</a><a href="#settings">Settings</a><a href="#ebay">eBay lookup</a><a href="#local">Local AI</a><a href="#trouble">Troubleshooting</a><a href="#privacy">Privacy</a>
 </div></nav>
 <main class="wrap">
 
@@ -61,7 +61,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 40px
   <h2>What you need</h2>
   <ul>
     <li>A <b>Google account</b> (for Google Sheets and Drive).</li>
-    <li>An <b>Anthropic API key</b> (or, untested, a <a href="#gemini">Google Gemini key</a>) for the AI that reads your cards, with a few dollars of credit. You pay Anthropic directly for your own use, a small charge per card. You can also turn the AI off and type cards in yourself.</li>
+    <li>An <b>Anthropic API key</b> for the AI that reads your cards, with a few dollars of credit. You pay Anthropic directly for your own use, a small charge per card. You can also turn the AI off and type cards in yourself.</li>
     <li>A phone or computer with a web browser. Open <a href="./">scanner.no-breakers.com</a>.</li>
     <li>Optional: free <b>eBay developer keys</b> for price lookups (<a href="#ebay">see below</a>).</li>
   </ul>
@@ -168,24 +168,6 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 40px
   <div class="tip">Even without keys, the <b>eBay sold ↗</b> link on the Add screen opens eBay's sold listings for the card, so you can check prices yourself.</div>
 </section>
 
-<section id="gemini">
-  <h2>Using Google Gemini instead <span style="font:700 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#fff1c2;color:#6b4e00;border-radius:999px;padding:2px 10px;vertical-align:4px">Untested</span></h2>
-  <div class="tip"><b>Heads up:</b> Gemini support is new and hasn't been tested on real cards yet. It may read cards less accurately than Claude, or not work at all with some keys or models. If it gives you trouble, switch back to Anthropic.</div>
-  <ol>
-    <li>Get a key at <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a> → <b>Get API key</b>. Google's pricing and any free allowance are set by Google and can change.</li>
-    <li>In Apps Script → ⚙ <b>Project Settings</b> → <b>Script Properties</b>, add:
-      <table>
-        <tr><th>Property</th><th>Value</th></tr>
-        <tr><td><span class="k">AI_PROVIDER</span></td><td><span class="k">gemini</span></td></tr>
-        <tr><td><span class="k">GEMINI_API_KEY</span></td><td>your Gemini key</td></tr>
-        <tr><td><span class="k">GEMINI_MODEL</span></td><td>optional. Leave it out to use the default. Set it if Google retires the default model, using a name from Google's model list.</td></tr>
-      </table>
-      You don't need <span class="k">ANTHROPIC_API_KEY</span> while Gemini is on.</li>
-    <li>In the app: <b>Settings → Test &amp; connect</b>. It should say <b>Gemini key (untested) found</b>.</li>
-  </ol>
-  <p><b>What works with Gemini:</b> reading single cards on Add and in Batch. <b>Anthropic only for now:</b> flatbed scans with several cards, the AI grade check, and 📷 Scanner → Fill in missing teams. To go back, delete <span class="k">AI_PROVIDER</span> (or set it to <span class="k">anthropic</span>) and add your Anthropic key.</p>
-</section>
-
 <section id="local">
   <h2>Run the AI on your own computer <span style="font:700 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#e6ecf7;color:#2c3a52;border-radius:999px;padding:2px 10px;vertical-align:4px">In the works</span></h2>
   <p>We're working on a way to read cards with an AI model running on your own computer, with no AI company and no per-card cost. It isn't available yet. Check back here.</p>
@@ -210,7 +192,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 40px
   <ul>
     <li>The app runs in your browser and talks straight to the script in <b>your</b> sheet. Nothing passes through No Breakers.</li>
     <li>Your password, AI key and eBay keys stay in your sheet's Script Properties. The app only keeps your sheet link and password on your device, to connect.</li>
-    <li>Card photos go to your Google Drive. When the AI reads a card, the photo goes to the AI company you chose (Anthropic, or Google if you use Gemini) under your own API key.</li>
+    <li>Card photos go to your Google Drive. When the AI reads a card, the photo goes to Anthropic (the company behind Claude) under your own API key.</li>
   </ul>
   <p class="mute">© 2026 No Breakers. Free to use with the No Breakers Free Card Scanner. Please don't resell, rebrand or republish it as your own.</p>
 </section>

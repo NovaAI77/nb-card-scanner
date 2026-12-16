@@ -10,10 +10,7 @@
  * 1. Project Settings (gear, left side) > Script Properties > Add:
  *      APP_PASSWORD        a password you pick (you type it into the app once)
  *      ANTHROPIC_API_KEY   your key from console.anthropic.com (starts with sk-ant-)
- *    Or, to use Google Gemini instead (UNTESTED, card reading only):
- *      AI_PROVIDER         gemini
- *      GEMINI_API_KEY      your key from aistudio.google.com (Get API key)
- *      GEMINI_MODEL        optional: which Gemini model (default gemini-3.6-flash)
+ *      AI_MODEL            optional: claude-haiku-5-5 (default, fast, cheapest) or claude-sonnet-5-5 (sharper)
  *      EBAY_CLIENT_ID      optional: eBay App ID, for eBay price lookups
  *      EBAY_CLIENT_SECRET  optional: eBay Cert ID (the secret), same app
  *    Your keys stay here. They never go in the app, this code, or anywhere else.
@@ -50,8 +47,7 @@ function doPost(e) {
     if (data.password !== APP_PASSWORD) return reply({ ok: false, error: 'Wrong password' });
     if (data.action === 'ping') return reply(ping());
     if (data.action === 'list') return reply(listCards());
-    if (data.action === 'identify') return reply(identify(data.images || []));
-    if (aiProvider() === 'gemini' && (data.action === 'cutcards' || data.action === 'gradeCheck')) return reply({ ok: false, error: 'This feature only works with Anthropic (Claude) for now. Gemini can read single cards.' });
+    if (data.action === 'identify') return reply(identify(data.images || [], false, data));
     if (data.action === 'cutcards') return reply(cutCards(data));
     if (data.action === 'sold') return reply(sold(data.card || {}, data.qty, data.price));
     if (data.action === 'today') return reply({ ok: true, today: todayTotals() });
@@ -79,7 +75,7 @@ function ping() {
   const rows = last > 1 ? inv.sheet.getRange(2, 1, last - 1, inv.width).getDisplayValues().filter(r => r.some(v => String(v).trim())) : [];
   return { ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName(), cards: rows.length,
     bins: bi < 0 ? 0 : new Set(rows.map(r => String(r[bi]).trim()).filter(Boolean)).size, hasBin: bi >= 0,
-    ai: !!PROPS.getProperty(aiProvider() === 'gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY'), provider: aiProvider(), ebay: !!PROPS.getProperty('EBAY_CLIENT_ID') };
+    ai: !!PROPS.getProperty('ANTHROPIC_API_KEY'), provider: 'anthropic', models: aiMenu(), model: aiDefault(), ebay: !!PROPS.getProperty('EBAY_CLIENT_ID') };
 }
 
 // Run once from the editor to grant permissions and create the photo folder + sales sheet.
@@ -210,7 +206,6 @@ function tidySheet() {
    that has a player but no team, 40 cards per request, using player + year + set (no photos needed).
    It stops after about 5 minutes; just click Run again and it carries on where it left off. */
 function fillTeams() {
-  if (aiProvider() === 'gemini') throw new Error('Fill in missing teams only works with Anthropic (Claude) for now.');
   const key = PROPS.getProperty('ANTHROPIC_API_KEY');
   if (!key) throw new Error('Add ANTHROPIC_API_KEY in Project Settings → Script Properties first');
   const start = Date.now();
@@ -549,170 +544,165 @@ const safeText = (v, max) => {
 /* ---------------- AI grade check (an estimate for YOUR decisions, never a grade for listings) ----------------
    The app measures centering itself (code); this reads corners, edges and surface from the photos plus close-ups of
    each corner. Optional Script Property GRADE_MODEL picks the model (default: a stronger one than card identify). */
-function gradeCheck(d) {
-  const key = PROPS.getProperty('ANTHROPIC_API_KEY');
-  if (!key) return { ok: false, error: 'Add ANTHROPIC_API_KEY in Project Settings > Script Properties' };
+/* ---------------- AI: Claude reads your cards ----------------
+   Script Properties: ANTHROPIC_API_KEY (console.anthropic.com).
+   Optional: AI_MODEL = which Claude model to use (one of the ids below; default MODEL).
+   Apps with a model switcher (NB Card Desk) can pick Haiku or Sonnet per scan.
+   GRADE_MODEL / CUT_MODEL still work. */
+const AI_MODELS = [
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', note: 'fast, cheapest', provider: 'anthropic' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', note: 'sharper, costs more', provider: 'anthropic', strong: true },
+];
+const AI_KEYS = { anthropic: 'ANTHROPIC_API_KEY' };
+const AI_MAKERS = { anthropic: 'Claude' };
+const aiModel = id => AI_MODELS.find(m => m.id === id);
+const aiMaker = id => 'anthropic';
+const aiLabel = id => aiModel(id) ? aiModel(id).label : modelName(id);
+// The model used when the app doesn't pick one: AI_MODEL, else MODEL.
+function aiDefault() { return String(PROPS.getProperty('AI_MODEL') || '').trim() || MODEL; }
+// What the app's switcher shows: every model, and whether its key is in Script Properties.
+function aiMenu() {
+  return AI_MODELS.map(m => ({ id: m.id, label: m.label, note: m.note, provider: m.provider, ready: !!PROPS.getProperty(AI_KEYS[m.provider]) }));
+}
+// Which model does this job. kind: 'read' (identify), 'cut' (flatbed scans), 'grade' (grade check: the stronger model of the same make).
+function aiPick(d, kind) {
+  let id = String(d && d.model || '').trim();
+  if (id && !aiModel(id)) return { error: 'Unknown AI model "' + safeText(id, 40) + '". Paste the newest script, or pick another model in the app.' };
+  if (!id) id = aiDefault();
+  const maker = aiMaker(id);
+  if (kind === 'grade') { const g = PROPS.getProperty('GRADE_MODEL'); id = g && aiMaker(g) === maker ? g : (AI_MODELS.find(m => m.provider === maker && m.strong) || { id: id }).id; }
+  if (kind === 'cut') { const c = PROPS.getProperty('CUT_MODEL'); if (c && aiMaker(c) === maker) id = c; }
+  const key = PROPS.getProperty(AI_KEYS[maker]);
+  if (!key) return { error: 'Add ANTHROPIC_API_KEY in Project Settings > Script Properties (get a key at console.anthropic.com).' };
+  return { maker: maker, model: id, key: key };
+}
+/* Ask Claude. parts = [{ text }, { image: base64 or data URL }, …]; tool = { name, description, schema }.
+   Returns { ok: true, data, model } or { ok: false, error }. */
+function askAI(ai, parts, tool, maxTokens) {
   const strip = s => String(s || '').replace(/^data:image\/\w+;base64,/, '');
+  const content = parts.map(p => p.image != null ? { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: strip(p.image) } } : { type: 'text', text: p.text });
+  const claudeTool = { name: tool.name, description: tool.description, input_schema: tool.schema };
+  // Some models won't be forced to use a tool: then ask nicely (tool_choice auto) and accept a JSON answer in text too.
+  const ask = forced => {
+    const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': ai.key, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify(Object.assign({ model: ai.model, max_tokens: maxTokens || 1000, tools: [claudeTool],
+        messages: [{ role: 'user', content: forced ? content : content.concat([{ type: 'text', text: 'Answer by calling the ' + tool.name + ' tool.' }]) }] },
+        forced ? { tool_choice: { type: 'tool', name: tool.name } } : {}))
+    });
+    let b = {}; try { b = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+    return { code: r.getResponseCode(), body: b };
+  };
+  const cache = CacheService.getScriptCache(), ck = 'noForce_' + ai.model;
+  let out = cache.get(ck) ? ask(false) : ask(true);
+  if (out.code === 400 && /tool_choice/i.test(String(out.body.error && out.body.error.message))) { cache.put(ck, '1', 21600); out = ask(false); }
+  const body = out.body;
+  if (out.code !== 200) return { ok: false, error: 'Claude API: ' + (body.error && body.error.message || ('HTTP ' + out.code)) };
+  const use = (body.content || []).find(c => c.type === 'tool_use');
+  let data = (use && use.input) || null;
+  if (!data) { const t = (body.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n'), m = t.match(/\{[\s\S]*\}/);
+    try { data = m ? JSON.parse(m[0]) : null; } catch (e) { data = null; } }
+  if (!data) return { ok: false, error: 'No answer from Claude' };
+  return { ok: true, data: data, model: body.model || ai.model };
+}
+
+function gradeCheck(d) {
+  const ai = aiPick(d, 'grade'); if (ai.error) return { ok: false, error: ai.error };
   if (!d.front) return { ok: false, error: 'No front photo' };
-  const content = [{ type: 'text', text: 'FRONT of the card:' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: strip(d.front) } }];
-  if (d.back) content.push({ type: 'text', text: 'BACK of the card:' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: strip(d.back) } });
-  (Array.isArray(d.corners) ? d.corners.slice(0, 8) : []).forEach(c => { if (c && c.data) content.push({ type: 'text', text: 'Close-up: ' + safeText(c.label, 40) + ' corner' },
-    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: strip(c.data) } }); });
+  const parts = [{ text: 'FRONT of the card:' }, { image: d.front }];
+  if (d.back) parts.push({ text: 'BACK of the card:' }, { image: d.back });
+  (Array.isArray(d.corners) ? d.corners.slice(0, 8) : []).forEach(c => { if (c && c.data) parts.push({ text: 'Close-up: ' + safeText(c.label, 40) + ' corner' }, { image: c.data }); });
   const cen = d.centering || {};
-  content.push({ type: 'text', text:
+  parts.push({ text:
     'You are helping a card seller decide whether a raw sports card is worth sending to PSA. Look closely at the photos and close-ups.\n' +
     'Centering was MEASURED from the borders by code (trust these over your eye): front ' + (cen.front || 'not measurable') + ', back ' + (cen.back || 'not measurable') + '.\n' +
     'PSA centering limits: 10 = 55/45 front & 75/25 back; 9 = 60/40 & 90/10; 8 = 65/35; 7 = 70/30; 6 = 80/20. A grade range must respect them.\n' +
     'Judge corners (sharp / slight wear / worn / damaged), edges (whitening, chipping, rough cuts) and surface (scratches, print lines, dimples, ' +
     'stains, creases). Be conservative: flat photos hide many surface flaws, so say so instead of assuming the surface is clean, and never give 10 ' +
     'unless every corner and edge looks perfect. If the card is in a toploader, slab or other holder (a penny sleeve is OK), set in_holder = true: ' +
-    'it hides edges and corners. Estimate a PSA range (grade_low to grade_high, at most 2 apart) and how confident you are.' });
+    'it hides edges and corners. Estimate a PSA range (grade_low to grade_high, at most 2 apart, whole numbers 1 to 10) and how confident you are.' });
   const tool = { name: 'record_condition', description: 'Record the card\'s condition and estimated PSA range.',
-        input_schema: { type: 'object', properties: {
-          in_holder: { type: 'boolean' },
-          photo_quality: { type: 'string', enum: ['good', 'fair', 'poor'] }, photo_note: { type: 'string' },
-          corners: { type: 'array', items: { type: 'object', properties: { where: { type: 'string' }, condition: { type: 'string', enum: ['sharp', 'slight wear', 'worn', 'damaged', 'can\'t tell'] }, note: { type: 'string' } }, required: ['where', 'condition'] } },
-          edges: { type: 'string' }, surface: { type: 'string' },
-          grade_low: { type: 'integer', minimum: 1, maximum: 10 }, grade_high: { type: 'integer', minimum: 1, maximum: 10 },
-          confidence: { type: 'string', enum: ['low', 'medium', 'high'] }, summary: { type: 'string' } },
-          required: ['in_holder', 'photo_quality', 'corners', 'edges', 'surface', 'grade_low', 'grade_high', 'confidence', 'summary'] } };
-  // Some models won't be forced to use a tool: then ask nicely (tool_choice auto) and accept a JSON answer in text too.
-  const ask = forced => {
-    const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      payload: JSON.stringify(Object.assign({ model: PROPS.getProperty('GRADE_MODEL') || 'claude-sonnet-5-5', max_tokens: 3000, tools: [tool],
-        messages: [{ role: 'user', content: forced ? content : content.concat([{ type: 'text', text: 'Answer by calling the record_condition tool.' }]) }] },
-        forced ? { tool_choice: { type: 'tool', name: 'record_condition' } } : {}))
-    });
-    return { code: r.getResponseCode(), body: JSON.parse(r.getContentText() || '{}') };
-  };
-  const cache = CacheService.getScriptCache(), ck = 'noForce_' + (PROPS.getProperty('GRADE_MODEL') || 'claude-sonnet-5-5');
-  let out = cache.get(ck) ? ask(false) : ask(true);
-  if (out.code === 400 && /tool_choice/i.test(String(out.body.error && out.body.error.message))) { cache.put(ck, '1', 21600); out = ask(false); }
-  const body = out.body;
-  if (out.code !== 200) return { ok: false, error: 'Claude API: ' + (body.error && body.error.message || out.code) };
-  const use = (body.content || []).find(c => c.type === 'tool_use');
-  let g = (use && use.input) || null;
-  if (!g) { const t = (body.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n'), m = t.match(/\{[\s\S]*\}/);
-    try { g = m ? JSON.parse(m[0]) : null; } catch (e) { g = null; } }
-  if (!g) return { ok: false, error: 'The AI didn\'t return a grade. Try again.' };
+    schema: { type: 'object', properties: {
+      in_holder: { type: 'boolean' },
+      photo_quality: { type: 'string', enum: ['good', 'fair', 'poor'] }, photo_note: { type: 'string' },
+      corners: { type: 'array', items: { type: 'object', properties: { where: { type: 'string' }, condition: { type: 'string', enum: ['sharp', 'slight wear', 'worn', 'damaged', 'can\'t tell'] }, note: { type: 'string' } }, required: ['where', 'condition'] } },
+      edges: { type: 'string' }, surface: { type: 'string' },
+      grade_low: { type: 'integer', minimum: 1, maximum: 10 }, grade_high: { type: 'integer', minimum: 1, maximum: 10 },
+      confidence: { type: 'string', enum: ['low', 'medium', 'high'] }, summary: { type: 'string' } },
+      required: ['in_holder', 'photo_quality', 'corners', 'edges', 'surface', 'grade_low', 'grade_high', 'confidence', 'summary'] } };
+  const out = askAI(ai, parts, tool, 3000);
+  if (!out.ok) return { ok: false, error: /^No answer/.test(out.error) ? 'The AI didn\'t return a grade. Try again.' : out.error };
+  const g = out.data;
   let lo = Math.max(1, Math.min(10, parseInt(g.grade_low, 10) || 1)), hi = Math.max(lo, Math.min(10, parseInt(g.grade_high, 10) || lo));
   return { ok: true, grade: { inHolder: !!g.in_holder, photoQuality: g.photo_quality || '', photoNote: safeText(g.photo_note, 200),
     corners: (g.corners || []).slice(0, 8).map(c => ({ where: safeText(c.where, 40), condition: safeText(c.condition, 20), note: safeText(c.note, 120) })),
     edges: safeText(g.edges, 300), surface: safeText(g.surface, 300), low: lo, high: hi, confidence: g.confidence || 'low', summary: safeText(g.summary, 400),
-    model: modelName(body.model || PROPS.getProperty('GRADE_MODEL') || 'claude-sonnet-5-5') } };
+    model: aiLabel(out.model) } };
 }
-
-// "claude-sonnet-5-5" → "Claude Sonnet 5.5" (for showing which AI did the grade check)
+// "claude-sonnet-5-5" → "Claude Sonnet 5.5" (for showing which AI did the job)
 function modelName(id) {
   const parts = String(id).replace(/-\d{8}$/, '').split('-'), words = [], nums = [];
-  parts.forEach(p => /^\d+$/.test(p) ? nums.push(p) : words.push(p.charAt(0).toUpperCase() + p.slice(1)));
+  parts.forEach(p => /^\d+(\.\d+)?$/.test(p) ? nums.push(p) : words.push(p.charAt(0).toUpperCase() + p.slice(1)));
   return (words.join(' ') + (nums.length ? ' ' + nums.join('.') : '')).trim();
 }
 
 function cutCards(d) {
-  const key = PROPS.getProperty('ANTHROPIC_API_KEY');
-  if (!key) return { ok: false, error: 'Add ANTHROPIC_API_KEY in Project Settings > Script Properties' };
-  const strip = s => String(s || '').replace(/^data:image\/\w+;base64,/, '');
+  const ai = aiPick(d, 'cut'); if (ai.error) return { ok: false, error: ai.error };
   if (!d.fronts) return { ok: false, error: 'No scan' };
   const fw = Math.round(+d.fw || 0), fh = Math.round(+d.fh || 0), bw = Math.round(+d.bw || 0), bh = Math.round(+d.bh || 0);
   const hasBacks = !!d.backs && bw > 0 && bh > 0;
-  const content = [
-    { type: 'text', text: 'Image 1: flatbed scan of the FRONTS, ' + fw + ' x ' + fh + ' pixels.' },
-    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: strip(d.fronts) } }
-  ];
-  if (hasBacks) content.push(
-    { type: 'text', text: 'Image 2: the same cards flipped over (BACKS), ' + bw + ' x ' + bh + ' pixels.' },
-    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: strip(d.backs) } });
-  content.push({ type: 'text', text:
+  const parts = [{ text: 'Image 1: flatbed scan of the FRONTS, ' + fw + ' x ' + fh + ' pixels.' }, { image: d.fronts }];
+  if (hasBacks) parts.push({ text: 'Image 2: the same cards flipped over (BACKS), ' + bw + ' x ' + bh + ' pixels.' }, { image: d.backs });
+  const fmt = '[x0, y0, x1, y1], a tight box around it in that image\'s pixel coordinates (x to the right, y down, origin top-left)';
+  parts.push({ text:
     'Find every trading card in image 1. A card may be in a penny sleeve or a toploader: box the whole card including its holder. ' +
-    'For each card give front = [x0, y0, x1, y1], a tight box around it in image 1 pixel coordinates (x to the right, y down, origin top-left). ' +
-    (hasBacks ? 'Then find that same card\'s back in image 2 and give back = [x0, y0, x1, y1] in image 2 pixel coordinates. ' +
+    'For each card give front = ' + fmt + ' for image 1. ' +
+    (hasBacks ? 'Then find that same card\'s back in image 2 and give back in the same format for image 2. ' +
       'Match by what is printed (player name, card number, set) on both sides, and by position: each card was usually flipped over where it lay, ' +
       'or the whole group was flipped left to right (mirrored). Every back is used at most once; use [] if you cannot find it. ' : 'Use back = []. ') +
     'label = the player name if readable, else "". List cards top row first, left to right. Do not invent cards; ignore anything that is not a card.' });
-  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({
-      model: PROPS.getProperty('CUT_MODEL') || MODEL, max_tokens: 2000,
-      tools: [{ name: 'record_cards', description: 'Record each card\'s front box and matching back box.',
-        input_schema: { type: 'object', properties: { cards: { type: 'array', items: { type: 'object',
-          properties: { front: { type: 'array', items: { type: 'number' } }, back: { type: 'array', items: { type: 'number' } }, label: { type: 'string' } },
-          required: ['front', 'back', 'label'] } } }, required: ['cards'] } }],
-      tool_choice: { type: 'tool', name: 'record_cards' },
-      messages: [{ role: 'user', content: content }]
-    })
-  });
-  const body = JSON.parse(res.getContentText() || '{}');
-  if (res.getResponseCode() !== 200) return { ok: false, error: 'Claude API: ' + (body.error && body.error.message || res.getResponseCode()) };
-  const use = (body.content || []).find(c => c.type === 'tool_use');
-  const box = (b, w, h) => Array.isArray(b) && b.length === 4 && b.every(n => isFinite(n))
-    ? [Math.max(0, Math.min(w, b[0])), Math.max(0, Math.min(h, b[1])), Math.max(0, Math.min(w, b[2])), Math.max(0, Math.min(h, b[3]))] : null;
-  const cards = ((use && use.input && use.input.cards) || []).slice(0, 24).map(c => ({
+  const tool = { name: 'record_cards', description: 'Record each card\'s front box and matching back box.',
+    schema: { type: 'object', properties: { cards: { type: 'array', items: { type: 'object',
+      properties: { front: { type: 'array', items: { type: 'number' } }, back: { type: 'array', items: { type: 'number' } }, label: { type: 'string' } },
+      required: ['front', 'back', 'label'] } } }, required: ['cards'] } };
+  const out = askAI(ai, parts, tool, 2000);
+  if (!out.ok) return out;
+  const box = (b, w, h) => { return Array.isArray(b) && b.length === 4 && b.every(n => isFinite(n))
+    ? [Math.max(0, Math.min(w, b[0])), Math.max(0, Math.min(h, b[1])), Math.max(0, Math.min(w, b[2])), Math.max(0, Math.min(h, b[3]))].map(Math.round) : null; };
+  const cards = ((out.data && out.data.cards) || []).slice(0, 24).map(c => ({
     front: box(c.front, fw, fh), back: hasBacks ? box(c.back, bw, bh) : null, label: String(c.label || '').slice(0, 80)
   })).filter(c => c.front && c.front[2] - c.front[0] > fw * 0.04 && c.front[3] - c.front[1] > fh * 0.04);
-  return { ok: true, cards: cards };
+  return { ok: true, cards: cards, model: aiLabel(out.model) };
 }
-
-function identify(images) {
-  if (aiProvider() === 'gemini') return identifyGemini(images);
-  const key = PROPS.getProperty('ANTHROPIC_API_KEY');
-  if (!key) return { ok: false, error: 'Add ANTHROPIC_API_KEY in Project Settings > Script Properties' };
+function identify(images, wantFace, d) {
+  const ai = aiPick(d, 'read'); if (ai.error) return { ok: false, error: ai.error };
   if (!images.length) return { ok: false, error: 'No photo' };
-
-  const content = images.slice(0, 2).map(img => ({
-    type: 'image',
-    source: { type: 'base64', media_type: 'image/jpeg', data: String(img).replace(/^data:image\/\w+;base64,/, '') }
-  }));
-  content.push({ type: 'text', text:
-    'These photos show one trading card (front and/or back, or a graded slab). Identify it and call record_card. ' +
+  const parts = images.slice(0, 2).map(img => ({ image: img }));
+  parts.push({ text:
+    'These photos show one trading card (front and/or back, or a graded slab). Identify it. ' +
     'year = the card\'s release/season year as printed on the card or slab label (copyright year on the back), not a stat year. ' +
     'set = brand and product, e.g. "Topps Chrome Update", "Panini Prizm", "Bowman Chrome Prospects". ' +
     'card_number = exactly as printed, e.g. "US285", "BCP-12", "257". ' +
     'team = the team the player is shown with on this card, full name, e.g. "Montreal Canadiens", "Toronto Maple Leafs" (empty for multi-team or non-sport cards). ' +
     'notes = short extras only if visible: RC, parallel/refractor color, serial number like /99, autograph, relic, or grade like "PSA 9". ' +
-    'Leave a field empty rather than guessing. confidence = high only if player, set and card number are all clearly readable; otherwise medium or low.' });
-
-  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    muteHttpExceptions: true,
-    payload: JSON.stringify({
-      model: MODEL,
-      max_tokens: 400,
-      tools: [{
-        name: 'record_card',
-        description: 'Record the identified card.',
-        input_schema: {
-          type: 'object',
-          properties: {
-            year: { type: 'string' }, set: { type: 'string' }, player: { type: 'string' },
-            team: { type: 'string' }, card_number: { type: 'string' }, notes: { type: 'string' },
-            confidence: { type: 'string', enum: ['high', 'medium', 'low'] }
-          },
-          required: ['year', 'set', 'player', 'team', 'card_number', 'notes', 'confidence']
-        }
-      }],
-      tool_choice: { type: 'tool', name: 'record_card' },
-      messages: [{ role: 'user', content: content }]
-    })
-  });
-
-  const body = JSON.parse(res.getContentText() || '{}');
-  if (res.getResponseCode() !== 200) {
-    const msg = body.error && body.error.message || ('HTTP ' + res.getResponseCode());
-    return { ok: false, error: 'Claude API: ' + msg };
-  }
-  const use = (body.content || []).find(c => c.type === 'tool_use');
-  if (!use) return { ok: false, error: 'No answer from Claude' };
-  const c = use.input || {};
+    'Leave a field empty rather than guessing. confidence = high only if player, set and card number are all clearly readable; otherwise medium or low.' +
+    (wantFace ? (' face_box = the box around the main player\'s face (head) on the FIRST photo (the card front), as fractions of that photo\'s width and height from its top-left corner: x, y, w, h between 0 and 1. Leave face_box out if no face is clearly visible.') : '') });
+  const props = { year: { type: 'string' }, set: { type: 'string' }, player: { type: 'string' },
+    team: { type: 'string' }, card_number: { type: 'string' }, notes: { type: 'string' },
+    confidence: { type: 'string', enum: ['high', 'medium', 'low'] } };
+  if (wantFace) props.face_box = { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } }, required: ['x', 'y', 'w', 'h'] };
+  const tool = { name: 'record_card', description: 'Record the identified card.',
+    schema: { type: 'object', properties: props, required: ['year', 'set', 'player', 'team', 'card_number', 'notes', 'confidence'] } };
+  const out = askAI(ai, parts, tool, 400);
+  if (!out.ok) return out;
+  const c = out.data || {};
+  const f = c.face_box;
+  const face = wantFace && f && [f.x, f.y, f.w, f.h].every(n => typeof n === 'number' && n >= 0 && n <= 1) && f.w > 0.02 && f.h > 0.02 ? f : null;
   return { ok: true, card: {
     'Year': c.year || '', 'Set': c.set || '', 'Player': c.player || '', 'Team': c.team || '',
     'Card #': c.card_number || '', 'Notes': c.notes || ''
-  }, confidence: c.confidence || '' };
+  }, confidence: c.confidence || '', face: face, model: aiLabel(out.model) };
 }
 
 // A bin has one fixed price only if its name has a single $ amount and no range:
@@ -765,45 +755,6 @@ function listCards() {
   const inv = inventory(), last = inv.sheet.getLastRow();
   const rows = last > 1 ? inv.sheet.getRange(2, 1, last - 1, inv.width).getDisplayValues() : [];
   return { ok: true, head: inv.head, rows: rows.filter(r => r.some(v => String(v).trim())) };
-}
-
-/* ---------------- Google Gemini (UNTESTED) ----------------
-   Script Properties: AI_PROVIDER = gemini, GEMINI_API_KEY = your key (aistudio.google.com), GEMINI_MODEL optional.
-   Only card reading (identify) uses Gemini. Flatbed cutting, grade check and Fill in missing teams need Anthropic. */
-function aiProvider() { return String(PROPS.getProperty('AI_PROVIDER') || 'anthropic').trim().toLowerCase(); }
-const GEMINI_MODEL_DEFAULT = 'gemini-3.6-flash';
-function identifyGemini(images) {
-  const key = PROPS.getProperty('GEMINI_API_KEY');
-  if (!key) return { ok: false, error: 'Add GEMINI_API_KEY in Project Settings > Script Properties (AI_PROVIDER is gemini)' };
-  if (!images.length) return { ok: false, error: 'No photo' };
-  const parts = images.slice(0, 2).map(img => ({ inline_data: { mime_type: 'image/jpeg', data: String(img).replace(/^data:image\/\w+;base64,/, '') } }));
-  parts.push({ text:
-    'These photos show one trading card (front and/or back, or a graded slab). Identify it and answer with JSON only. ' +
-    'year = the card\'s release/season year as printed on the card or slab label (copyright year on the back), not a stat year. ' +
-    'set = brand and product, e.g. "Topps Chrome Update", "Panini Prizm", "Bowman Chrome Prospects". ' +
-    'card_number = exactly as printed, e.g. "US285", "BCP-12", "257". ' +
-    'team = the team the player is shown with on this card, full name, e.g. "Montreal Canadiens" (empty for multi-team or non-sport cards). ' +
-    'notes = short extras only if visible: RC, parallel/refractor color, serial number like /99, autograph, relic, or grade like "PSA 9". ' +
-    'Leave a field empty rather than guessing. confidence = high only if player, set and card number are all clearly readable; otherwise medium or low.' });
-  const str = { type: 'STRING' };
-  const model = String(PROPS.getProperty('GEMINI_MODEL') || GEMINI_MODEL_DEFAULT).trim();
-  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
-    payload: JSON.stringify({
-      contents: [{ role: 'user', parts: parts }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT',
-        properties: { year: str, set: str, player: str, team: str, card_number: str, notes: str, confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] } },
-        required: ['year', 'set', 'player', 'team', 'card_number', 'notes', 'confidence'] } }
-    })
-  });
-  let body = {}; try { body = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
-  if (res.getResponseCode() !== 200) return { ok: false, error: 'Gemini API: ' + (body.error && body.error.message || ('HTTP ' + res.getResponseCode())) };
-  const cand = (body.candidates || [])[0], text = cand && cand.content ? (cand.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') : '';
-  let c; try { c = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (e) { return { ok: false, error: 'No answer from Gemini' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') }; }
-  return { ok: true, card: {
-    'Year': c.year || '', 'Set': c.set || '', 'Player': c.player || '', 'Team': c.team || '',
-    'Card #': c.card_number || '', 'Notes': c.notes || ''
-  }, confidence: c.confidence || '' };
 }
 
 function reply(obj) {

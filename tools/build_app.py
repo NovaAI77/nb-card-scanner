@@ -17,7 +17,7 @@ below and the cache name in sw.js.
 """
 import re, os, sys, json, argparse, subprocess, urllib.request, urllib.error
 
-VERSION = "1.4"
+VERSION = "1.5"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 ap = argparse.ArgumentParser(description="Build the free scanner (index.html) from the phone scanner, addAI.html.")
