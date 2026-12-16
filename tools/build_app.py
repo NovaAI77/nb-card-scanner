@@ -3,13 +3,17 @@
 addAI.html lives in the cardinventory repo (same GitHub account as this one). This script
 downloads it, takes out everything personal (sheet link, shop, game, cart), adds the
 free scanner's own parts (welcome and setup steps, Reset, desktop/mobile views, AI and
-eBay switches, Gemini option) and writes index.html in this repo.
+eBay switches) and writes index.html in this repo.
 
-    python3 tools/build_app.py                       # download addAI.html from GitHub
-    python3 tools/build_app.py --addai ../cardinventory/addAI.html   # use a copy on your computer
+    python3 tools/build_app.py --dev                 # TEST COPY: dev/index.html + dev/help.html (scanner.no-breakers.com/dev/)
+    python3 tools/build_app.py                       # PROMOTE: the live index.html + help.html
+    add --addai ../cardinventory/addAI.html to use a copy on your computer instead of downloading it
 
-The other files here (help.html, scanner-script.gs, sw.js, manifest, icons) are edited directly.
-After building, change VERSION below and the cache name in sw.js when you publish a new version.
+The help page and the sheet script live in src/ (src/help.html, src/scanner-script.gs): edit them there,
+and the build writes them out to dev/ (test copy) or to the top folder (live).
+The dev copy is hidden from Google, has a DEV ribbon, and never installs or caches (no service worker).
+sw.js, the manifest and icons are edited directly. For a new version: change VERSION
+below and the cache name in sw.js.
 """
 import re, os, sys, json, argparse, subprocess, urllib.request, urllib.error
 
@@ -19,6 +23,7 @@ P = lambda *a: os.path.join(ROOT, *a)
 ap = argparse.ArgumentParser(description="Build the free scanner (index.html) from the phone scanner, addAI.html.")
 ap.add_argument('--addai', help='use this addAI.html instead of downloading it')
 ap.add_argument('--ref', default='main', help='branch of cardinventory to download from (default: main)')
+ap.add_argument('--dev', action='store_true', help='build the test copy in dev/ instead of the live pages')
 args = ap.parse_args()
 
 def gh(url, raw=False):
@@ -132,7 +137,7 @@ ONB=f'''<div class="onb hide" id="onb" role="dialog" aria-modal="true" aria-labe
   <div class="hero"><button class="back" type="button" data-go="pWelcome">‹ Back</button><h2>Set up your sheet</h2><p>Once. Everything stays in your own Google account.</p></div>
   <div class="body"><ol>
     {step12}
-    <li><h3>Get your AI key</h3><p>Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener"><b>console.anthropic.com</b></a> → <b>API Keys</b> → <b>Create key</b>. Add a few dollars of credit under <b>Billing</b>. Copy the key (it starts with sk-ant-).</p><p class="alt"><b>Prefer Google Gemini?</b> <span class="beta">Untested</span> Get a key at <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a> instead, and in the next step add <b>AI_PROVIDER</b> = <b>gemini</b> and <b>GEMINI_API_KEY</b> in place of the Anthropic key. Gemini only reads single cards for now. <a href="help.html#gemini" target="_blank" rel="noopener">More</a></p><p class="alt"><b>Run the AI on your own computer?</b> <span class="beta soon">In the works</span></p></li>
+    <li><h3>Get your AI key</h3><p>Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener"><b>console.anthropic.com</b></a> → <b>API Keys</b> → <b>Create key</b>. Add a few dollars of credit under <b>Billing</b>. Copy the key (it starts with sk-ant-).</p><p class="alt"><b>Run the AI on your own computer?</b> <span class="beta soon">In the works</span></p></li>
     <li><h3>Put your keys in the script</h3><p>In Apps Script: ⚙ <b>Project Settings</b> → <b>Script Properties</b> → <b>Add script property</b>, twice:</p><div class="kv"><b>APP_PASSWORD</b><span>a password you pick</span></div><div class="kv"><b>ANTHROPIC_API_KEY</b><span>sk-ant-…</span></div></li>
     <li><h3>Run setup once</h3><p>Back in the editor, pick <b>setup</b> in the list next to ▷ <b>Run</b>, click Run, and allow what Google asks. It does the rest for you:</p>
       <ul class="did"><li>Lays out your sheet: renames the first tab <b>Inventory</b> and adds the columns, widths and a frozen header row.</li><li>Makes a <b>Card Inventory Photos</b> folder in your Google Drive.</li><li>Makes a private <b>Card Sales</b> sheet for your sales log.</li></ul>
@@ -243,8 +248,8 @@ $("sSave").onclick = async () => {
     if (!j.ok) throw new Error(/password/i.test(j.error || "") ? "Wrong password. Use the APP_PASSWORD from Script Properties." : (j.error || "failed"));
     store.set("url", url); store.set("pw", pw); store.set("ebayReady", j.ebay ? "1" : ""); applyEbay(); ebayNote();
     const old = j.cards === undefined;   // a script from before this app: it can add cards but can't list them
-    const warn = [old && "Your sheet's script is an older version, so this app can't list your cards yet. Paste in the newest script and redeploy: Deploy → Manage deployments → ✏️ → New version.", !j.ai && (j.provider === "gemini" ? "AI_PROVIDER is gemini but there's no GEMINI_API_KEY in Script Properties yet." : "No ANTHROPIC_API_KEY in Script Properties yet, so the AI can't read cards."), j.hasBin === false && "Row 1 of your first tab needs headers (run setup, or 📷 Scanner → Set up a blank inventory sheet)."].filter(Boolean);
-    m.innerHTML = `<div class="okbox"><span>✓</span><span><b>Connected to "${esc(j.sheet || "your sheet")}"</b><br>${old ? "" : `${j.cards ?? 0} card${j.cards === 1 ? "" : "s"} · ${j.bins ?? 0} bin${j.bins === 1 ? "" : "s"} · `}${j.provider === "gemini" ? "Gemini key (untested)" : "AI key"} ${j.ai ? "found" : "missing"}${j.ebay ? " · eBay ready" : ""}</span></div>` + (warn.length ? `<div class="errbox" style="margin-top:8px">${warn.map(esc).join("<br>")}</div>` : "");
+    const warn = [old && "Your sheet's script is an older version, so this app can't list your cards yet. Paste in the newest script and redeploy: Deploy → Manage deployments → ✏️ → New version.", !j.ai && "No ANTHROPIC_API_KEY in Script Properties yet, so the AI can't read cards.", j.hasBin === false && "Row 1 of your first tab needs headers (run setup, or 📷 Scanner → Set up a blank inventory sheet)."].filter(Boolean);
+    m.innerHTML = `<div class="okbox"><span>✓</span><span><b>Connected to "${esc(j.sheet || "your sheet")}"</b><br>${old ? "" : `${j.cards ?? 0} card${j.cards === 1 ? "" : "s"} · ${j.bins ?? 0} bin${j.bins === 1 ? "" : "s"} · `}AI key ${j.ai ? "found" : "missing"}${j.ebay ? " · eBay ready" : ""}</span></div>` + (warn.length ? `<div class="errbox" style="margin-top:8px">${warn.map(esc).join("<br>")}</div>` : "");
     $("sCancel").classList.remove("hide"); $("sCancel").textContent = "Start scanning";
     loadBins();
   } catch (e){
@@ -326,5 +331,25 @@ if (!store.get("url")) openSettings();
 '''
 sub2("if (!store.get(\"url\")) openSettings();\n", JS)
 assert 'SHEET' not in re.findall(r'const SHEET_CSV_URL = "([^"]*)"', s) and 'docs.google.com/spreadsheets/d/' not in s, 'a sheet link got through'
-open(P('index.html'), 'w', encoding='utf-8').write(s)
-print(f'Built index.html v{VERSION} ({len(s):,} characters) from {FROM}')
+help_ = open(P('src', 'help.html'), encoding='utf-8').read()
+script_ = open(P('src', 'scanner-script.gs'), encoding='utf-8').read()
+RIBBON = '<div style="position:fixed;left:10px;bottom:10px;z-index:9999;padding:6px 12px;border-radius:999px;background:#d64545;color:#fff;font:800 13px system-ui,sans-serif;letter-spacing:.08em;box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none">DEV · test copy</div>'
+def devcopy(page):
+    """The test copy: pictures from the live folder, hidden from Google, a DEV ribbon, and no installing or caching."""
+    page = re.sub(r'(src|href)="(logo-wordmark\.png|logo-badge\.png|icon-[\w-]+\.png)"', r'\1="../\2"', page)
+    page = re.sub(r'<link rel="manifest"[^>]*>\n?', '', page)
+    page = re.sub(r'<script>if \("serviceWorker" in navigator[^<]*</script>\n?', '', page)
+    page = page.replace('<meta name="viewport"', '<meta name="robots" content="noindex,nofollow">\n<meta name="viewport"', 1)
+    page = re.sub(r'<title>', '<title>[DEV] ', page, count=1)
+    return page.replace('</body>', RIBBON + '\n</body>', 1)
+if args.dev:
+    os.makedirs(P('dev'), exist_ok=True)
+    open(P('dev', 'index.html'), 'w', encoding='utf-8').write(devcopy(s))
+    open(P('dev', 'help.html'), 'w', encoding='utf-8').write(devcopy(help_))
+    open(P('dev', 'scanner-script.gs'), 'w', encoding='utf-8').write(script_)
+    print(f'Built the TEST copy: dev/index.html + dev/help.html + dev/scanner-script.gs (v{VERSION}, from {FROM}). Live pages untouched.')
+else:
+    open(P('index.html'), 'w', encoding='utf-8').write(s)
+    open(P('help.html'), 'w', encoding='utf-8').write(help_)
+    open(P('scanner-script.gs'), 'w', encoding='utf-8').write(script_)
+    print(f'Built the LIVE pages: index.html + help.html + scanner-script.gs (v{VERSION}, {len(s):,} characters, from {FROM})')

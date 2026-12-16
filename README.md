@@ -13,11 +13,22 @@ A free card scanning app from [No Breakers](https://no-breakers.com). Snap a car
 ## Files
 
 - `index.html`: the app.
-- `help.html`: full instructions: setup, scanning, settings, the optional eBay lookup, troubleshooting (scanner.no-breakers.com/help.html).
+- `help.html` (built from `src/help.html`): full instructions: setup, scanning, settings, the optional eBay lookup, troubleshooting (scanner.no-breakers.com/help.html).
 - `scanner-script.gs`: the sheet script that the app's setup screen has you paste into Extensions → Apps Script.
 - `logo-wordmark.png`, `logo-badge.png`: No Breakers logos.
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: make it installable as an app (Android, iPhone, computer).
 - `tools/build_app.py`: builds `index.html` (see below).
+
+## Test copy (dev)
+
+**scanner.no-breakers.com/dev/** is a test copy: same app, hidden from Google, a red DEV ribbon, and it never installs or caches (the service worker skips /dev/). Changes go there first; *promote* builds the live pages.
+
+```
+python3 tools/build_app.py --dev   # test copy: dev/index.html, dev/help.html, dev/scanner-script.gs
+python3 tools/build_app.py         # promote: index.html, help.html, scanner-script.gs
+```
+
+Sources: the app is built from the phone scanner (below); the help page and the sheet script live in `src/` (edit them there, never the built copies).
 
 ## How it's built
 

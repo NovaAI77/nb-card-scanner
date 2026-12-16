@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!-- No Breakers Free Card Scanner: instructions. © 2026 No Breakers (no-breakers.com). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use the No Breakers Free Card Scanner</title>
+<meta name="description" content="Set up and use the No Breakers Free Card Scanner: your own Google Sheet, your own AI key, optional eBay price lookup.">
+<link rel="icon" href="logo-badge.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121a27;--mute:#4f5b6e;--line:#dfe4ee;--bg:#f5f7fb;--navy:#0e1530;--yel:#ffd43b;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:28px 20px 30px}
+.wrap{max-width:760px;margin:0 auto}
+header img{width:260px;max-width:70vw;height:auto;display:block}
+header .tag{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--yel);margin:4px 0 18px}
+h1{font:400 32px/1.15 "Archivo Black",Inter,sans-serif;margin:0 0 8px}
+header p{margin:0;color:#c4cde0}
+header a{color:var(--yel)}
+nav{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 16px}
+nav a{white-space:nowrap;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}
+nav a:hover{background:var(--bg)}
+main{padding:8px 16px 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 8px;margin:18px 0;scroll-margin-top:64px}
+h2{font:400 22px/1.2 "Archivo Black",Inter,sans-serif;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p,li{color:var(--ink)}
+.mute{color:var(--mute)}
+ol,ul{padding-left:22px}
+li{margin:6px 0}
+code,.k{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.cols{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cols span{font:13px ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.tip{background:#fff8e6;border:1px solid #f1dca4;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+.ok{background:#e9f7ef;border:1px solid #b7e2c8;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 12px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-top:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);border-top:0}
+.btn{display:inline-block;background:var(--yel);color:#1a1300;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:12px;margin:4px 0 12px}
+a{color:#1f5fd1}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 40px}
+@media (max-width:560px){section{padding:16px 16px 6px}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="logo-wordmark.png" alt="No Breakers" width="260" height="36">
+  <div class="tag">Free Card Scanner</div>
+  <h1>How to use the scanner</h1>
+  <p>Snap a card, and the AI adds it to <b>your own</b> Google Sheet. Free to use, from <a href="https://no-breakers.com">No Breakers</a>.</p>
+</div></header>
+<nav aria-label="On this page"><div class="wrap">
+  <a href="#need">What you need</a><a href="#install">Install the app</a><a href="#setup">Set up</a><a href="#using">Scanning</a><a href="#settings">Settings</a><a href="#ebay">eBay lookup</a><a href="#local">Local AI</a><a href="#trouble">Troubleshooting</a><a href="#privacy">Privacy</a>
+</div></nav>
+<main class="wrap">
+
+<section id="need">
+  <h2>What you need</h2>
+  <ul>
+    <li>A <b>Google account</b> (for Google Sheets and Drive).</li>
+    <li>An <b>Anthropic API key</b> for the AI that reads your cards, with a few dollars of credit. You pay Anthropic directly for your own use, a small charge per card. You can also turn the AI off and type cards in yourself.</li>
+    <li>A phone or computer with a web browser. Open <a href="./">scanner.no-breakers.com</a>.</li>
+    <li>Optional: free <b>eBay developer keys</b> for price lookups (<a href="#ebay">see below</a>).</li>
+  </ul>
+  <p class="mute">Setup takes about 15 minutes, once.</p>
+</section>
+
+<section id="install">
+  <h2>Install it like an app</h2>
+  <p>The scanner works in any browser, but installing it gives you a home screen icon, full screen with no browser bar, and it opens even when you're offline (scanning still needs a connection).</p>
+  <h3>Android (Chrome)</h3>
+  <ol>
+    <li>Open <a href="./">scanner.no-breakers.com</a> in <b>Chrome</b>.</li>
+    <li>Tap <b>📲 Install the app on this device</b> in the app (on the welcome screen or in Settings), or Chrome's <b>⋮ → Install app</b> (some phones say <b>Add to Home screen → Install</b>).</li>
+    <li>It shows up in your app drawer as <b>NB Scanner</b>. To remove it, long-press the icon → <b>Uninstall</b>.</li>
+  </ol>
+  <h3>iPhone or iPad (Safari)</h3>
+  <ol>
+    <li>Open <a href="./">scanner.no-breakers.com</a> in <b>Safari</b>.</li>
+    <li>Tap <b>Share</b> (the square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</li>
+  </ol>
+  <h3>Computer (Chrome or Edge)</h3>
+  <p>Click the install icon at the right end of the address bar, or <b>⋮ → Install NB Scanner</b>.</p>
+  <p class="mute">Updates arrive by themselves: the installed app always loads the newest version when you're online. A Google Play version is planned.</p>
+</section>
+
+<section id="setup">
+  <h2>Set up your sheet</h2>
+  <ol>
+    <li><b>Make a new Google Sheet.</b> Go to <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> and name it, for example "My Card Inventory".</li>
+    <li><b>Paste in the scanner script.</b> In the sheet: <b>Extensions → Apps Script</b>. Delete what's in the editor, paste the script and click 💾 Save. Get the script from the app's <b>Copy the script</b> button, or <a href="scanner-script.gs" download>download it here</a>.</li>
+    <li><b>Get your AI key.</b> Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> → <b>API Keys</b> → <b>Create key</b>. Add credit under <b>Billing</b>. Copy the key: it starts with <code>sk-ant-</code>.</li>
+    <li><b>Put your keys in the script.</b> In Apps Script: ⚙ <b>Project Settings</b> → <b>Script Properties</b> → <b>Add script property</b>:
+      <table>
+        <tr><th>Property</th><th>Value</th></tr>
+        <tr><td><span class="k">APP_PASSWORD</span></td><td>A password you pick. You type it into the app once.</td></tr>
+        <tr><td><span class="k">ANTHROPIC_API_KEY</span></td><td>Your key from step 3.</td></tr>
+      </table>
+      Click <b>Save script properties</b>.</li>
+    <li><b>Run setup once.</b> Back in the editor, pick <b>setup</b> in the list next to ▷ <b>Run</b>, click Run, and allow what Google asks (see the tip below). Setup:
+      <ul>
+        <li>lays out your sheet: renames the first tab <b>Inventory</b> and adds these columns, with widths and a frozen header row:
+          <div class="cols"><span>Bin</span><span>Year</span><span>Set</span><span>Player</span><span>Card #</span><span>Team</span><span>Qty</span><span>Price</span><span>Notes</span><span>Photo</span></div></li>
+        <li>makes a <b>Card Inventory Photos</b> folder in your Google Drive,</li>
+        <li>makes a private <b>Card Sales</b> sheet for your sales log.</li>
+      </ul>
+      Reload your sheet afterwards to see the <b>📷 Scanner</b> menu. If you already keep cards in a sheet, setup won't touch a tab that has headers: make row 1 match the columns above (more columns are fine).</li>
+    <li><b>Publish it as a web app.</b> <b>Deploy → New deployment</b> → ⚙ → <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click <b>Deploy</b> and copy the <b>Web app URL</b> (it ends in <code>/exec</code>).</li>
+    <li><b>Connect the app.</b> Open <a href="./">the scanner</a> → <b>I already have one: connect</b>. Paste the URL and your password, then tap <b>Test &amp; connect</b>. It shows your sheet's name and how many cards and bins it found.</li>
+  </ol>
+  <div class="tip"><b>"Google hasn't verified this app"?</b> That's normal for your own script: you wrote it into your own sheet. Click <b>Advanced → Go to (your project name)</b>, then <b>Allow</b>.</div>
+  <div class="tip"><b>Changed the script later</b> (for example, pasted a newer version)? Redeploy so the app sees the change: <b>Deploy → Manage deployments → ✏️ → Version: New version → Deploy</b>. The URL stays the same. Changing Script Properties does <b>not</b> need a redeploy.</div>
+</section>
+
+<section id="using">
+  <h2>Scanning cards</h2>
+  <h3>Add (one card at a time)</h3>
+  <ol>
+    <li>Pick or type a <b>Bin</b>: where the card lives, like <code>A1 - $3</code>. A bin with one price in its name, like "$3", prices every card in it.</li>
+    <li>Take a photo of the <b>front</b>. The back is optional; it helps the AI with the year and card number.</li>
+    <li>The AI fills in Year, Set, Player, Team, Card # and Notes. Check them, then tap <b>Add to sheet</b>.</li>
+  </ol>
+  <p>Scan the same card in the same bin again and its <b>Qty</b> goes up instead of adding a new row. <b>Auto-add when sure</b> saves cards on its own when the AI is confident. <b>Upload photos</b> takes up to 4 pictures from your phone or computer at once.</p>
+  <h3>Batch (a whole stack)</h3>
+  <p>Pick a stack of scanned pictures (fronts, plus backs named with <code>_b</code>, the way Epson FastFoto saves them), or one flatbed scan with several cards on it. Set <b>Bin for these cards</b>, tap <b>Read all with AI</b>, check the list, then save them all.</p>
+  <h3>Sell / Edit</h3>
+  <p>Search your cards, tap one to mark it <b>sold</b> (it lowers Qty and logs the sale in your private Card Sales sheet) or to <b>edit</b> its details and photos. <b>Reports</b> make a full inventory or a card show sheet as a CSV file or a printable PDF.</p>
+  <h3>In your sheet: 📷 Scanner menu</h3>
+  <ul>
+    <li><b>Tidy up sheet:</b> sorts by bin, team and player, and sets stripes, widths and team colours.</li>
+    <li><b>Fill in missing teams (AI):</b> adds the team to cards that have a player but no team.</li>
+    <li><b>Set up a blank inventory sheet:</b> the same layout setup makes, for a new first tab.</li>
+  </ul>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <p>Tap <b>Settings</b> in the app. These are saved on that device only.</p>
+  <table>
+    <tr><th>Setting</th><th>What it does</th><th>Starts</th></tr>
+    <tr><td><b>AI reads cards</b></td><td>Fills in the card's details from the photo. Turn it off to type cards yourself, with no AI cost. Photos are still saved.</td><td>On</td></tr>
+    <tr><td><b>AI grade check</b></td><td>Adds a 🔎 Grade check button: an AI estimate of corners, edges, surface and centering, to help decide what's worth grading. It's an estimate for your own decisions, not a grade. Uses more AI credit per card.</td><td>Off</td></tr>
+    <tr><td><b>eBay price lookup</b></td><td>Adds a "Look up eBay price" switch to Add, which fills in Price from current eBay listings. Needs your own eBay keys (<a href="#ebay">below</a>).</td><td>Off</td></tr>
+    <tr><td><b>🖥 / 📱 view</b></td><td>The button next to Settings switches between the desktop and phone layouts. The app picks one by itself on first open.</td><td>Auto</td></tr>
+    <tr><td><b>Reset this app</b></td><td>Forgets your sheet link, password and settings on that device (tap twice). Your sheet and cards aren't touched.</td><td></td></tr>
+  </table>
+</section>
+
+<section id="ebay">
+  <h2>eBay price lookup (optional)</h2>
+  <p>The scanner can look up current eBay Buy It Now prices for a card and fill in Price. eBay requires your own free developer keys for this. It's off until you turn it on.</p>
+  <ol>
+    <li><b>Join the eBay Developers Program</b> (free) at <a href="https://developer.ebay.com" target="_blank" rel="noopener">developer.ebay.com</a>, with your eBay account.</li>
+    <li>Go to <b>My Account → Application Keys</b>, give your app a name (for example "Card Scanner") and <b>create a Production keyset</b>.</li>
+    <li>eBay marks a new Production keyset as disabled until you answer its <b>Marketplace Account Deletion</b> question. Open <b>Alerts &amp; Notifications</b>, pick <b>Production</b>, and choose the exemption <b>"I do not persist eBay data"</b>. That fits: the scanner only reads live prices and stores no eBay user data. Add a short explanation, like "Personal card inventory tool; looks up current listing prices; stores no eBay user data." eBay may take some time to activate the keyset.</li>
+    <li>Back on <b>Application Keys</b>, copy your Production <b>App ID (Client ID)</b> and <b>Cert ID (Client Secret)</b>.</li>
+    <li>In your sheet's Apps Script → ⚙ <b>Project Settings</b> → <b>Script Properties</b>, add:
+      <table>
+        <tr><th>Property</th><th>Value</th></tr>
+        <tr><td><span class="k">EBAY_CLIENT_ID</span></td><td>App ID (Client ID)</td></tr>
+        <tr><td><span class="k">EBAY_CLIENT_SECRET</span></td><td>Cert ID (Client Secret)</td></tr>
+      </table></li>
+    <li>In the app: <b>Settings</b> → turn on <b>eBay price lookup</b> → <b>Test &amp; connect</b>. It should say <b>eBay ready</b>. Then turn on <b>Look up eBay price</b> on the Add screen.</li>
+  </ol>
+  <div class="tip">Even without keys, the <b>eBay sold ↗</b> link on the Add screen opens eBay's sold listings for the card, so you can check prices yourself.</div>
+</section>
+
+<section id="local">
+  <h2>Run the AI on your own computer <span style="font:700 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#e6ecf7;color:#2c3a52;border-radius:999px;padding:2px 10px;vertical-align:4px">In the works</span></h2>
+  <p>We're working on a way to read cards with an AI model running on your own computer, with no AI company and no per-card cost. It isn't available yet. Check back here.</p>
+</section>
+
+<section id="trouble">
+  <h2>Troubleshooting</h2>
+  <table>
+    <tr><th>You see</th><th>Do this</th></tr>
+    <tr><td>Wrong password</td><td>Use the exact <span class="k">APP_PASSWORD</span> from Script Properties.</td></tr>
+    <tr><td>Couldn't connect</td><td>Check the URL ends in <code>/exec</code> and the deployment's access is <b>Anyone</b>.</td></tr>
+    <tr><td>"older version" / can't list your cards</td><td>Paste in the newest script, then <b>Deploy → Manage deployments → ✏️ → New version</b>.</td></tr>
+    <tr><td>AI key missing</td><td>Add <span class="k">ANTHROPIC_API_KEY</span> in Script Properties and check you have credit at console.anthropic.com.</td></tr>
+    <tr><td>Row 1 needs headers</td><td>Run <b>setup</b> again, or <b>📷 Scanner → Set up a blank inventory sheet</b>.</td></tr>
+    <tr><td>Photos don't show for others</td><td>The Card Inventory Photos folder shares photos by link. Don't change its sharing.</td></tr>
+    <tr><td>eBay keys not found</td><td>Add both eBay properties exactly as named, then <b>Test &amp; connect</b> again.</td></tr>
+  </table>
+</section>
+
+<section id="privacy">
+  <h2>Privacy</h2>
+  <ul>
+    <li>The app runs in your browser and talks straight to the script in <b>your</b> sheet. Nothing passes through No Breakers.</li>
+    <li>Your password, AI key and eBay keys stay in your sheet's Script Properties. The app only keeps your sheet link and password on your device, to connect.</li>
+    <li>Card photos go to your Google Drive. When the AI reads a card, the photo goes to Anthropic (the company behind Claude) under your own API key.</li>
+  </ul>
+  <p class="mute">© 2026 No Breakers. Free to use with the No Breakers Free Card Scanner. Please don't resell, rebrand or republish it as your own.</p>
+</section>
+
+<p style="text-align:center"><a class="btn" href="./">Open the scanner</a></p>
+</main>
+<footer>No Breakers Free Card Scanner · <a href="https://no-breakers.com">no-breakers.com</a> · hockey singles, no breaks.</footer>
+</body>
+</html>
