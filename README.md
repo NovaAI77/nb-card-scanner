@@ -17,6 +17,20 @@ A free card scanning app from [No Breakers](https://no-breakers.com). Snap a car
 - `scanner-script.gs`: the sheet script that the app's setup screen has you paste into Extensions → Apps Script.
 - `logo-wordmark.png`, `logo-badge.png`: No Breakers logos.
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: make it installable as an app (Android, iPhone, computer).
+- `tools/build_app.py`: builds `index.html` (see below).
+
+## How it's built
+
+`index.html` is **built, not hand-edited**. It starts from the No Breakers phone scanner (`addAI.html` in the cardinventory repo), so fixes there reach this app too. `tools/build_app.py` downloads it, takes out everything personal to the shop (sheet link, site, game, cart), adds this app's own parts (welcome and setup steps, Reset, desktop/mobile views, AI and eBay switches, the Gemini option) and writes `index.html`, with a comment at the top naming the exact version it came from.
+
+```
+python3 tools/build_app.py                                       # download addAI.html from GitHub
+python3 tools/build_app.py --addai ../cardinventory/addAI.html   # or use a copy on your computer
+```
+
+Needs Python 3, nothing else. For a new version: change `VERSION` in the script and the cache name in `sw.js`, then build.
+
+Everything else (`help.html`, `scanner-script.gs`, `sw.js`, the manifest and icons) is edited directly. `scanner-script.gs` was made once from the No Breakers sheet script, minus the shop parts; it's the master copy now, so change it here.
 
 ## License
 
