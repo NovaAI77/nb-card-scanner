@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[DEV] Free Card Scanner: snap a card, it's in your Google Sheet | No Breakers</title>
+<meta name="description" content="Stop typing your cards in. Snap a trading card with your phone and the AI fills in the year, set, player and number in your own Google Sheet. Free app from No Breakers.">
+<meta property="og:title" content="Free Card Scanner from No Breakers">
+<meta property="og:description" content="Snap a card. The AI fills in the year, set, player and number, and adds it to your own Google Sheet.">
+<meta property="og:image" content="https://scanner.no-breakers.com/icon-512.png">
+<link rel="icon" href="/logo-badge.png">
+<meta name="theme-color" content="#0e1530">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0e1530;--mute:#3b4566;--line:#d5ddec;--red:#d7263d;--blue:#1f43c9;--yel:#ffd43b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:17px/1.5 Barlow,system-ui,sans-serif;color:var(--ink);background:
+  linear-gradient(90deg,transparent calc(50% - 4px),rgba(215,38,61,.12) calc(50% - 4px) calc(50% + 4px),transparent calc(50% + 4px)),
+  linear-gradient(90deg,transparent 18%,rgba(31,67,201,.1) 18% calc(18% + 8px),transparent calc(18% + 8px) 82%,rgba(31,67,201,.1) 82% calc(82% + 8px),transparent calc(82% + 8px)),#eef3fa}
+a{color:var(--blue)}
+h1,h2{font-family:"Alfa Slab One",serif;font-weight:400;margin:0}
+.w{max-width:1160px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:12px;font-weight:800;font-size:18px;text-decoration:none}
+.btn.red{background:var(--red);color:#fff}.btn.red:hover{background:#b51d31}
+.btn.line{border:2px solid var(--ink);color:var(--ink)}.btn.line:hover{background:#fff}
+.btn.dark{background:var(--ink);color:#fff;min-height:46px;font-size:16px}
+.btn.white{border:2px solid #fff;color:#fff}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;gap:12px;align-items:center;font:400 22px "Alfa Slab One",serif;color:var(--ink);text-decoration:none}
+.brand img{width:48px;height:48px}
+.hero{padding:44px 0 36px;text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}
+.hero h1{font-size:clamp(38px,6vw,64px);line-height:1.05;max-width:1000px;text-wrap:balance}
+.hero p{margin:0;font-size:clamp(18px,2.2vw,22px);max-width:760px;color:var(--mute)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.fine{font-size:15px;color:var(--mute)}
+.ba{display:flex;flex-wrap:wrap;gap:26px;padding:20px 0 60px}
+.ba > div{flex:1 1 440px;padding:26px;border-radius:20px;display:flex;flex-direction:column;gap:12px}
+.before{background:#fff;border:1.5px solid var(--line)}
+.after{background:var(--ink);color:#fff}
+.tag{margin:0;font-weight:800;letter-spacing:.14em;font-size:13px}
+.before .tag{color:#596480}.after .tag{color:var(--yel)}
+.ba h2{font-size:28px}.ba p{margin:0}.before p{color:var(--mute)}.after p{color:#c9d2e6}
+.sheet{border-radius:12px;overflow:hidden;font-size:14px}
+.before .sheet{border:1px solid #e3e8f0;color:#596480}.after .sheet{color:var(--ink)}
+.r{display:grid;grid-template-columns:56px minmax(0,1fr) 92px 44px;gap:8px;padding:9px 12px;background:#fff;border-bottom:1px solid #e3e8f0;min-height:38px}
+.before .r{background:#fafbfd}.r.new{background:#fff6cc;font-weight:700}
+.feat{background:#fff;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.feat .w{padding-top:60px;padding-bottom:60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px}
+.feat div{display:flex;flex-direction:column;gap:8px}
+.feat h3{margin:0;font-size:21px}.feat p{margin:0;color:var(--mute)}
+.feat svg{width:30px;height:30px}
+.need{display:flex;flex-wrap:wrap;gap:40px;align-items:center;padding:60px 0}
+.need > div{flex:1 1 440px;display:flex;flex-direction:column;gap:14px}
+.need h2{font-size:36px}
+.need ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:18px}
+.need figure{flex:1 1 380px;margin:0;display:flex;justify-content:center}
+.need figure img{width:100%;max-width:340px;height:auto;border-radius:24px;border:8px solid var(--ink);box-shadow:0 24px 50px rgba(14,21,48,.25)}
+.faq{padding:0 0 50px;display:flex;flex-direction:column;gap:12px;max-width:860px}
+.faq h2{font-size:36px;margin-bottom:6px}
+.faq details{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:16px 18px}
+.faq summary{font-weight:800;font-size:18px;cursor:pointer;min-height:28px}
+.faq details p{margin:10px 0 0;color:var(--mute)}
+.end{border-radius:24px;background:var(--ink);color:#fff;padding:44px 40px;display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:space-between}
+.end h2{font-size:36px;margin-bottom:6px}.end p{margin:0;color:#c9d2e6;font-size:18px}
+footer{text-align:center;color:var(--mute);padding:20px 0 44px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+@media (max-width:560px){.r{grid-template-columns:48px minmax(0,1fr) 76px 36px;font-size:13px}.end{padding:32px 24px}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <a class="brand" href="./"><img src="/logo-badge.png" alt="">Free Card Scanner</a>
+  <a class="btn dark" href="../?app=1">Open the app</a>
+</header>
+
+<section class="hero">
+  <h1>Stop typing your cards in.</h1>
+  <p>Snap a card with your phone. The AI fills in the year, set, player and number, and adds it to your own Google Sheet. The app is free.</p>
+  <div class="cta"><a class="btn red" href="../?app=1">Start setup</a><a class="btn line" href="#demo">See it work</a></div>
+  <p class="fine">Android, iPhone or computer. No account with us. Your cards stay in your Google account.</p>
+</section>
+
+<section class="ba" id="demo">
+  <div class="before">
+    <p class="tag">BEFORE</p>
+    <h2>Squint, type, repeat</h2>
+    <p>Read the tiny print on the back, type the year, set, player and number, find the right row. About a minute a card, and the typos come free.</p>
+    <div class="sheet" aria-hidden="true">
+      <div class="r"><span>2025</span><span>J. Rokie</span><span>Uppr Deck</span><span>20?</span></div>
+      <div class="r"><span></span><span></span><span></span><span></span></div>
+      <div class="r"><span></span><span></span><span></span><span></span></div>
+    </div>
+  </div>
+  <div class="after">
+    <p class="tag">AFTER</p>
+    <h2>Snap, check, save</h2>
+    <p>The AI reads the card, you glance at it, tap Save. The row, the photo and the bin price are done.</p>
+    <div class="sheet" aria-hidden="true">
+      <div class="r"><span>25-26</span><span>J. Rookie</span><span>UD Series 1</span><span>201</span></div>
+      <div class="r"><span>24-25</span><span>A. Sniper</span><span>MVP</span><span>88</span></div>
+      <div class="r new"><span>25-26</span><span>New card ✓</span><span>O-Pee-Chee</span><span>312</span></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="feat">
+  <div class="w">
+    <div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1f43c9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><h3>Reads the card for you</h3><p>Year, set, player and card number. Or turn the AI off and type them, free.</p></div>
+    <div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1f43c9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg><h3>Your bins, priced</h3><p>A bin named “A1 - $3” prices every card in it. Sell, edit and keep a sales log.</p></div>
+    <div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1f43c9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><h3>Grade check and eBay prices</h3><p>An AI look at corners and centering, and optional current eBay prices.</p></div>
+    <div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1f43c9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Stays in your account</h3><p>Your sheet, your Drive, your key. Nothing goes to No Breakers.</p></div>
+  </div>
+</section>
+
+<div class="w">
+<section class="need">
+  <div>
+    <h2>What you need</h2>
+    <ol>
+      <li>A Google account (Sheets and Drive).</li>
+      <li>An Anthropic API key with a few dollars of credit. You pay Anthropic directly for your own scans, a small charge per card.</li>
+      <li>A phone or computer with a browser.</li>
+      <li>About 15 minutes, once. The app walks you through every step.</li>
+    </ol>
+    <p><a href="../help.html">Read the full setup guide</a></p>
+  </div>
+  <figure><img src="app.png" width="390" height="844" alt="The scanner app's welcome screen on a phone"></figure>
+</section>
+
+<section class="faq">
+  <h2>Questions</h2>
+  <details><summary>Is it really free?</summary><p>The app is. The AI that reads your cards runs on your own Anthropic key, so you pay Anthropic directly for what you scan. Turn the AI off and type cards yourself, and it costs nothing.</p></details>
+  <details><summary>Is my API key safe?</summary><p>It's saved in your own sheet's private Script Properties. The app never stores it, and No Breakers never sees it.</p></details>
+  <details><summary>Where do my cards and photos go?</summary><p>Into your own Google Sheet and Google Drive. The app talks straight to a small script in your sheet. Nothing is sent to No Breakers.</p></details>
+  <details><summary>Does it work for any sport?</summary><p>It was built by a hockey collector, but it reads the year, set, player and number from any trading card.</p></details>
+  <details><summary>Can I install it like an app?</summary><p>Yes. On Android, iPhone or a computer, add it to your home screen for an icon and full-screen view. It opens even offline; scanning needs a connection.</p></details>
+</section>
+
+<section class="end">
+  <div><h2>Scan your first card tonight</h2><p>Free app. Your sheet. Your cards.</p></div>
+  <div class="cta"><a class="btn red" href="../?app=1">Open the app</a><a class="btn white" href="../help.html">Setup guide</a></div>
+</section>
+<footer>Made by a collector at <b>No Breakers</b> · <a href="https://no-breakers.com">no-breakers.com</a></footer>
+</div>
+<div style="position:fixed;left:10px;bottom:10px;z-index:9999;padding:6px 12px;border-radius:999px;background:#d64545;color:#fff;font:800 13px system-ui,sans-serif;letter-spacing:.08em;box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none">DEV · test copy</div>
+</body>
+</html>

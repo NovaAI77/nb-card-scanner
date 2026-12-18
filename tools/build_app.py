@@ -15,7 +15,7 @@ The dev copy is hidden from Google, has a DEV ribbon, and never installs or cach
 sw.js, the manifest and icons are edited directly. For a new version: change VERSION
 below and the cache name in sw.js.
 """
-import re, os, sys, json, argparse, subprocess, urllib.request, urllib.error
+import shutil, re, os, sys, json, argparse, subprocess, urllib.request, urllib.error
 
 VERSION = "1.5"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -331,6 +331,11 @@ if (!store.get("url")) openSettings();
 '''
 sub2("if (!store.get(\"url\")) openSettings();\n", JS)
 assert 'SHEET' not in re.findall(r'const SHEET_CSV_URL = "([^"]*)"', s) and 'docs.google.com/spreadsheets/d/' not in s, 'a sheet link got through'
+# First visit (not set up, not installed, no ?app): go to the landing page, start/. "Open the app" there comes back with ?app=1.
+LANDING_JS = '<script>(function(){try{var q=new URLSearchParams(location.search);if(q.has("app")){localStorage.setItem("nbfs_seen","1");return}if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;if(localStorage.getItem("nbfs_url")||localStorage.getItem("nbfs_seen"))return;location.replace("start/")}catch(e){}})();</script>'
+assert '<meta charset="utf-8">' in s
+s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANDING_JS, 1)
+start_ = open(P('src', 'start.html'), encoding='utf-8').read()
 help_ = open(P('src', 'help.html'), encoding='utf-8').read()
 script_ = open(P('src', 'scanner-script.gs'), encoding='utf-8').read()
 RIBBON = '<div style="position:fixed;left:10px;bottom:10px;z-index:9999;padding:6px 12px;border-radius:999px;background:#d64545;color:#fff;font:800 13px system-ui,sans-serif;letter-spacing:.08em;box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none">DEV · test copy</div>'
@@ -347,9 +352,15 @@ if args.dev:
     open(P('dev', 'index.html'), 'w', encoding='utf-8').write(devcopy(s))
     open(P('dev', 'help.html'), 'w', encoding='utf-8').write(devcopy(help_))
     open(P('dev', 'scanner-script.gs'), 'w', encoding='utf-8').write(script_)
-    print(f'Built the TEST copy: dev/index.html + dev/help.html + dev/scanner-script.gs (v{VERSION}, from {FROM}). Live pages untouched.')
+    os.makedirs(P('dev', 'start'), exist_ok=True)
+    open(P('dev', 'start', 'index.html'), 'w', encoding='utf-8').write(devcopy(start_).replace('<link rel="canonical" href="https://scanner.no-breakers.com/start/">\n', ''))
+    shutil.copyfile(P('src', 'start-app.png'), P('dev', 'start', 'app.png'))
+    print(f'Built the TEST copy: dev/index.html + dev/help.html + dev/scanner-script.gs + dev/start/ (v{VERSION}, from {FROM}). Live pages untouched.')
 else:
     open(P('index.html'), 'w', encoding='utf-8').write(s)
     open(P('help.html'), 'w', encoding='utf-8').write(help_)
     open(P('scanner-script.gs'), 'w', encoding='utf-8').write(script_)
-    print(f'Built the LIVE pages: index.html + help.html + scanner-script.gs (v{VERSION}, {len(s):,} characters, from {FROM})')
+    os.makedirs(P('start'), exist_ok=True)
+    open(P('start', 'index.html'), 'w', encoding='utf-8').write(start_)
+    shutil.copyfile(P('src', 'start-app.png'), P('start', 'app.png'))
+    print(f'Built the LIVE pages: index.html + help.html + scanner-script.gs + start/ (v{VERSION}, {len(s):,} characters, from {FROM})')
